@@ -41,7 +41,7 @@ base-glitch-hunter-library/
 ### 1. Clone and Install Dependencies
 
 ```bash
-git clone https://github.com/moveq-memida/base-glitch-hunter-library.git
+git clone https://github.com/memioo/base-glitch-hunter-library.git
 cd base-glitch-hunter-library
 npm install
 ```
