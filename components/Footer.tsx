@@ -24,7 +24,7 @@ export default function Footer() {
       </p>
 
       <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
-        <a href="https://github.com/anthropics/claude-code" target="_blank" rel="noopener noreferrer">
+        <a href="https://github.com/memioo/base-glitch-hunter-library" target="_blank" rel="noopener noreferrer">
           [GITHUB]
         </a>
         <a href="https://basescan.org" target="_blank" rel="noopener noreferrer">
