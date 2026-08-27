@@ -1,338 +1,177 @@
 # Glitch Hunter Library
 
-A Web3 dApp for discovering, submitting, and voting on video game glitches (bugs, exploits, and odd behaviors). Built on Base blockchain.
+> 🏆 **Base Japan Hackathon — Judges' Award (審査員賞)**
+
+**An onchain public archive for video game glitches.**
+Submit, vote, and stamp discoveries with hash proofs on Base — preserving *who found what, when*.
+
+[![Live](https://img.shields.io/badge/Live-base--glitch--hunter--library.vercel.app-blue)](https://base-glitch-hunter-library.vercel.app)
+[![Base](https://img.shields.io/badge/Chain-Base_Mainnet-0052FF)](https://basescan.org)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org)
+[![License](https://img.shields.io/badge/License-ISC-green)](#license)
+
+![Glitch Hunter Library](./public/og.png)
+
+**Live demo:** https://base-glitch-hunter-library.vercel.app
+
+---
+
+## 日本語概要
+
+ゲームのグリッチ(バグ技・裏技)の発見を記録するオンチェーン公文書館。
+「誰が・いつ・何を見つけたか」をハッシュ証明としてBaseに刻印し、消えていく発見の一次記録を保存する。
+**Base Japan ハッカソンにて審査員賞を受賞。** 現在、EASベースの v2 を開発中(下記 Roadmap 参照)。
+
+---
+
+## Why
+
+Game glitch discoveries have a provenance problem. Credit disputes are settled by
+screenshots of deleted tweets and expired Discord logs. Patches kill techniques,
+wikis go offline, and the history of who-found-what quietly disappears.
+
+Glitch Hunter Library gives every discovery a **receipt**: a keccak256 content hash
+stamped on Base mainnet with an author and a timestamp. Not speculation — notarization.
+
+## Features
+
+- **Submit** — document a glitch (game, platform, video, description, tags)
+- **Onchain stamp** — `GlitchStamp.stamp(hash, uri)` records the proof on Base; UI links to Basescan
+- **Vote** — one upvote per address per glitch, enforced by contract
+- **Archive** — browse by game / speedrun category (Any%, 100%, Low%, Glitchless, All Bosses)
+- **Farcaster Mini App** — runs inside the Base App / Farcaster (association migrating to v2 domain)
+- **i18n** — English / 日本語
+
+## How It Works
+
+1. A post's canonical metadata (7-line payload, see [Stamp Hash Format](#stamp-hash-format)) is hashed server-side: `stampHash = keccak256(payload)`
+2. The author stamps it onchain via `GlitchStamp.stamp(hash, uri)` — deduped, emits `Stamped(hash, author, timestamp, uri)`
+3. Anyone can verify the record on Basescan; the UI shows `Onchain stamped ↗`
+
+## Deployed Contracts (Base Mainnet)
+
+| Contract | Address | Purpose |
+| --- | --- | --- |
+| `GlitchRegistry` | [`0xd3D49560C90A65Afd0819B7fa3b8B50542e02789`](https://basescan.org/address/0xd3D49560C90A65Afd0819B7fa3b8B50542e02789) | glitch submissions + voting |
+| `GlitchStamp` | [`0xb7EfCf8ad9367688F8bC57c1Bf364A510ff9B99A`](https://basescan.org/address/0xb7EfCf8ad9367688F8bC57c1Bf364A510ff9B99A) | hash proof stamping |
+
+## Roadmap — v2 (in development)
+
+v1 is the award-winning hackathon edition and stays live as-is. v2 rebuilds the
+archive as long-term public infrastructure:
+
+- **EAS attestations** replace custom contracts (composable, standard schemas)
+- **Discoverer claims** — original finders sign their historical discoveries
+- **Reproduction proofs** — third parties attest "works on version X"
+- **Gasless UX** — paymaster, passkeys, no wallet vocabulary in the UI
+- **Agent data port** — MCP server + x402-metered API so AI agents can read verified glitch data
 
 ## Tech Stack
 
-- **Frontend**: Next.js 16 (App Router) + TypeScript + TailwindCSS
-- **Web3**: wagmi + viem for blockchain interactions
-- **Database**: PostgreSQL + Prisma ORM
-- **Smart Contract**: Solidity + Hardhat (Base mainnet)
+- **Frontend:** Next.js 16 (App Router) + TypeScript + TailwindCSS
+- **Web3:** wagmi + viem
+- **Database:** PostgreSQL (Neon) + Prisma ORM
+- **Contracts:** Solidity + Hardhat, deployed on Base mainnet
 
 ## Project Structure
 
 ```
 base-glitch-hunter-library/
-|-- app/                    # Next.js App Router pages
-|   |-- api/                # API routes for database operations
-|   |-- glitch/[id]/        # Individual glitch detail page
-|   |-- submit/             # Glitch submission form
-|   `-- page.tsx            # Home page (glitch listing)
-|-- components/             # Reusable React components
-|-- contracts/              # Hardhat project for smart contracts
-|   |-- contracts/          # Solidity contracts
-|   |-- scripts/            # Deployment scripts
-|   `-- test/               # Contract tests
-|-- lib/                    # Utility libraries
-|   |-- prisma.ts           # Prisma client wrapper
-|   |-- wagmi.ts            # wagmi configuration
-|   `-- contracts.ts        # Contract ABIs and addresses
-`-- prisma/                 # Database schema and migrations
+|-- app/              # Next.js App Router pages + API routes
+|-- components/       # React components
+|-- contracts/        # Hardhat project (GlitchRegistry, GlitchStamp)
+|-- lib/              # prisma / wagmi / contracts / stamp utilities
+|-- prisma/           # schema + migrations
+|-- public/           # icon.png, splash.png, og.png
+`-- scripts/          # seeding scripts
 ```
 
-## Prerequisites
+---
 
-- Node.js 18+ and npm
-- PostgreSQL database (or use Prisma's local dev database)
-- MetaMask or compatible Web3 wallet
+## Development
 
-## Setup Instructions
-
-### 1. Clone and Install Dependencies
+### Quickstart
 
 ```bash
 git clone https://github.com/memioo/base-glitch-hunter-library.git
 cd base-glitch-hunter-library
 npm install
+cp .env.example .env   # fill in values (see below)
+npx prisma generate && npx prisma migrate dev
+npm run dev            # http://localhost:3000
 ```
 
-### 2. Environment Variables
+### Environment Variables
 
-Copy `.env.example` to `.env` and fill in the required values:
+See `.env.example` for the full list. The essentials:
 
 ```bash
-cp .env.example .env
+DATABASE_URL=            # Neon pooled connection string
+DIRECT_URL=              # Neon direct connection (Prisma migrations)
+NEXT_PUBLIC_APP_URL=     # deployed domain, no trailing slash
+NEXT_PUBLIC_GLITCH_REGISTRY_ADDRESS=
+NEXT_PUBLIC_LANG=        # "ja" or "en"
+DEPLOYER_PRIVATE_KEY=    # contract deployment only — never commit
 ```
 
-Required environment variables:
-
-```env
-# Database (PostgreSQL; Neon recommended)
-DATABASE_URL="your_postgres_connection_string"
-DIRECT_URL="your_direct_postgres_connection_string"
-
-# Base Network RPC URLs (defaults provided)
-BASE_MAINNET_RPC_URL="https://mainnet.base.org"
-
-# Optional: default UI language when ?lang is not provided ("ja" or "en")
-NEXT_PUBLIC_LANG="ja"
-
-# Deployer wallet private key (for contract deployment)
-DEPLOYER_PRIVATE_KEY="your_private_key_here"
-
-# Optional: Basescan API key (for contract verification)
-BASESCAN_API_KEY="your_basescan_api_key"
-
-# Contract address (fill after deployment)
-NEXT_PUBLIC_GLITCH_REGISTRY_ADDRESS="deployed_contract_address"
-```
-
-If you use Neon, set `DATABASE_URL` to the pooled connection string and `DIRECT_URL`
-to the direct connection string for Prisma migrations.
-
-### 3. Database Setup
-
-If using Prisma's local development database:
+### Commands
 
 ```bash
-npx prisma dev
-```
+npm run dev / build / start / lint     # Next.js app
 
-Or configure your own PostgreSQL database (e.g. Neon) and run:
-
-```bash
-npx prisma generate
-npx prisma migrate dev
-```
-
-### 4. Smart Contract Deployment
-
-Navigate to the contracts directory and deploy:
-
-```bash
 cd contracts
+npm run compile && npm test            # Solidity
+npm run deploy:mainnet                 # GlitchRegistry -> Base mainnet
+npm run deploy:stamp:mainnet           # GlitchStamp    -> Base mainnet
 
-# Install dependencies
-npm install
-
-# Compile contracts
-npm run compile
-
-# Run tests
-npm test
-
-# Deploy to Base Mainnet (production)
-npm run deploy:mainnet
-
-# Deploy GlitchStamp (hash stamping)
-npm run deploy:stamp:mainnet
+npx prisma studio                      # DB GUI
 ```
 
-After deployment, copy the contract address to your `.env` file:
-
-```env
-NEXT_PUBLIC_GLITCH_REGISTRY_ADDRESS="0x..."
-```
-
-### 5. Run Development Server
+### Seeding (English, YouTube search)
 
 ```bash
-cd ..  # Return to root directory
-npm run dev
+node scripts/seed-prod-glitches-en.mjs --dry-run    # list candidates
+SEEDER_PRIVATE_KEY=0x... node scripts/seed-prod-glitches-en.mjs --execute
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+### Mini App Setup
 
-## Development Commands
+Works as a Base / Farcaster Mini App (no CDP API key required — public Base RPC only).
 
-### Next.js Application
+1. Set `NEXT_PUBLIC_APP_URL` to the production domain (no trailing slash)
+2. Generate account association at [Base Build](https://build.base.org/) for that domain
+3. Set `FARCASTER_HEADER` / `FARCASTER_PAYLOAD` / `FARCASTER_SIGNATURE`, redeploy
+4. Verify manifest: `https://<domain>/.well-known/farcaster.json`
 
-```bash
-npm run dev       # Start development server
-npm run build     # Build for production
-npm run start     # Run production build
-npm run lint      # Run ESLint
+Required assets in `public/`: `icon.png` (512x512), `splash.png`, `og.png`.
+
+### Stamp Hash Format
+
+Canonical payload — newline-delimited, fixed order, 7 lines
+(line breaks inside fields normalized to `\n`, then escaped; see `lib/stamp.ts`):
+
+```
+version=1 / title / game / videoUrl / description / createdAtISO / authorIdentifier
 ```
 
-### Smart Contracts
+`stampHash = keccak256(toBytes(payload))`
 
-```bash
-cd contracts
-npm run compile         # Compile Solidity contracts
-npm test               # Run contract tests
-npm run deploy:mainnet # Deploy to Base mainnet
-```
+### API
 
-### Database
+- `GET  /api/glitches` — list recent glitches
+- `POST /api/glitches` — create record (computes `stamp_hash`)
+- `GET  /api/glitches/[id]` — detail
+- `POST /api/stamp/confirm` — save `txHash`, verify `Stamped` event
 
-```bash
-npx prisma generate    # Generate Prisma Client
-npx prisma migrate dev # Create and apply migrations
-npx prisma studio      # Open Prisma Studio (database GUI)
-```
+## Security
 
-### Seeding Content (English, YouTube search)
+- Never commit `.env` or private keys
+- Contracts verified on Basescan for transparency
 
-This script adds new posts only (it does not delete existing posts).
+## Author
 
-```bash
-# Dry run: search YouTube and list candidate URLs
-node scripts/seed-prod-glitches-en.mjs --dry-run
-
-# Execute: create onchain + DB entries
-$env:SEEDER_PRIVATE_KEY="0x..."; node scripts/seed-prod-glitches-en.mjs --execute
-```
-
-Optional env vars:
-
-```env
-SEED_TARGET_URL="https://memida.xyz"
-BASE_RPC_URL="https://mainnet.base.org"
-```
-
-## How It Works
-
-### Submitting a Glitch
-
-1. User connects wallet (MetaMask) on the `/submit` page
-2. Fills out glitch details (title, game, platform, description, tags)
-3. Frontend calculates `contentHash = keccak256(JSON.stringify(metadata))`
-4. Calls `submitGlitch(contentHash)` on the smart contract
-5. After transaction confirms, saves metadata to PostgreSQL via API
-6. Redirects to the glitch detail page
-
-### Stamping a Glitch (Hash Only)
-
-For hackathon/demo clarity, each post has a **server-generated** `stamp_hash` (bytes32) that represents the post identity.  
-Users can optionally "stamp" that hash on Base via `GlitchStamp.stamp(hash, uri)`, and the UI shows `Onchain stamped` with a Basescan link.
-
-### Voting on a Glitch
-
-1. User visits `/glitch/[id]` detail page
-2. Connects wallet
-3. Clicks "Upvote" button
-4. Calls `upvote(glitchId)` on the smart contract
-5. Vote count updates automatically after transaction confirms
-6. One vote per address per glitch (enforced by contract)
-
-## Smart Contract
-
-The `GlitchRegistry` contract on Base handles:
-
-- **submitGlitch(bytes32 contentHash)**: Records a new glitch on-chain
-- **upvote(uint256 glitchId)**: Allows users to vote (once per glitch)
-- **getVoteCount(uint256 glitchId)**: Returns the current vote count
-- **hasUserVoted(uint256 glitchId, address voter)**: Checks if user has voted
-
-Contract events:
-- `GlitchSubmitted(uint256 indexed glitchId, address indexed author, bytes32 contentHash)`
-- `GlitchUpvoted(uint256 indexed glitchId, address indexed voter)`
-
-The `GlitchStamp` contract on Base handles:
-
-- `stamp(bytes32 hash, string uri)`: Registers the hash once (deduped) and emits `Stamped(hash, author, timestamp, uri)`
-- `getStamp(bytes32 hash)`: Returns `(author, timestamp, uri)`
-
-## API Endpoints
-
-- `GET /api/glitches` - List recent glitches (max 20)
-- `POST /api/glitches` - Create new glitch record
-- `GET /api/glitches/[id]` - Get single glitch details
-- `POST /api/stamp/confirm` - Save `txHash` for a post (and verifies `Stamped` event when possible)
-
-## Database Schema
-
-```prisma
-model Glitch {
-  id               Int      @id @default(autoincrement())
-  title            String
-  game_name        String
-  platform         String
-  video_url        String?
-  description      String   @db.Text
-  tags             String
-  author_address   String
-  onchain_glitch_id Int
-  content_hash     String
-  stamp_hash       String?
-  stamp_tx_hash    String?
-  stamped_at       DateTime?
-  created_at       DateTime @default(now())
-  updated_at       DateTime @updatedAt
-}
-```
-
-## Onchain Stamp Hash Format
-
-The stamp hash is computed **on the server** when creating a DB row (`POST /api/glitches`) and stored in `Glitch.stamp_hash`.
-
-Canonical payload (newline-delimited, fixed order):
-
-1. `version=1`
-2. `title`
-3. `game`
-4. `videoUrl`
-5. `description`
-6. `createdAtISO`
-7. `authorIdentifier` (wallet or fid; empty string if none)
-
-Notes:
-- To keep the payload strictly **7 lines**, line breaks inside each field are normalized as `\n` and then escaped to `\\n` (see `lib/stamp.ts`).
-
-Then:
-
-- `stampHash = keccak256(toBytes(payload))` (see `lib/stamp.ts`)
-
-## Production Deployment
-
-1. Deploy smart contract to Base mainnet
-2. Update `NEXT_PUBLIC_GLITCH_REGISTRY_ADDRESS` in `.env`
-3. Set up production PostgreSQL database
-4. Deploy Next.js app to Vercel/Netlify/similar
-5. Ensure environment variables are configured in hosting platform
-
-## Security Notes
-
-- **Never commit `.env` with real private keys**
-- Use environment variables for sensitive data
-- Verify contract on Basescan for transparency
-- Audit smart contracts before mainnet deployment
-
-## Mini App Support
-
-This app works as a Base / Farcaster Mini App.
-
-**Note**: CDP (Coinbase Developer Platform) API key is NOT required. This app uses public Base RPC endpoints and works without a CDP account.
-
-### Required Environment Variables
-
-```env
-# App URL (your deployed domain)
-NEXT_PUBLIC_APP_URL="https://your-app.vercel.app"
-
-# Network configuration
-NEXT_PUBLIC_BASE_RPC_URL="https://mainnet.base.org"
-NEXT_PUBLIC_LANG="en"  # or "ja"
-
-# Farcaster Account Association (from Base Build tool)
-FARCASTER_HEADER=""
-FARCASTER_PAYLOAD=""
-FARCASTER_SIGNATURE=""
-```
-
-### Manifest Verification
-
-Check your manifest at: `https://<your-domain>/.well-known/farcaster.json`
-
-### Account Association Setup
-
-1. Go to [Base Build](https://build.base.org/) and find the Account Association tool
-2. Enter your production URL
-3. Copy the `header`, `payload`, and `signature` values
-4. Set them as environment variables (`FARCASTER_HEADER`, `FARCASTER_PAYLOAD`, `FARCASTER_SIGNATURE`)
-5. Redeploy or restart your app
-
-### Required Assets
-
-Place these images in your `public/` folder:
-- `icon.png` - App icon (recommended: 512x512)
-- `splash.png` - Splash screen image
-- `og.png` - Open Graph / hero image
+Built by **memida** ([@memioo](https://github.com/memioo)) — Base Japan Hackathon Judges' Award winner.
 
 ## License
 
 ISC
-
-## Contributing
-
-Contributions welcome! Please open an issue or PR.
