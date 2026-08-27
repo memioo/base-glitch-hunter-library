@@ -13,7 +13,7 @@ Glitch Hunter Library は、ゲームの「有名バグ／珍バグ」を投稿�
 - **スライド**: https://hackathons-slide.vercel.app/
 - **刻印済みの例（審査員向けショートカット）**: https://memida.xyz/glitch/3
 - **言語切替**: URLに `?lang=ja` または `?lang=en`（未指定時は `NEXT_PUBLIC_LANG`）
-- **GlitchRegistry（投稿/投票）**: `0x7Dff70820aB282a49d9A19ca9b1715Ffaa7128F4`（Base mainnet / chainId 8453）
+- **GlitchRegistry（投稿/投票）**: `0xd3D49560C90A65Afd0819B7fa3b8B50542e02789`（Base mainnet / chainId 8453）
 - **GlitchStamp（刻印）**: `0xb7EfCf8ad9367688F8bC57c1Bf364A510ff9B99A`（Base mainnet / chainId 8453）
 - **刻印Tx例**: https://basescan.org/tx/0x597daf04533c33e723d1999a927878fcb77c6dea619722617e743cd41ac4febd
 
