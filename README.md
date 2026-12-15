@@ -8,6 +8,16 @@ Run `npm ci --legacy-peer-deps` and `npm run dev`, then open http://localhost:30
 
 Search by game, title or tag, filter by platform and open a record. Save a bookmark or add a test with the platform, version, outcome and notes. Create a private discovery from the homepage. Export the journal as JSON before clearing your browser data. Local records are stored in this browser and origin only, without account sync or encryption.
 
+## Edition 08 · Proof of Discovery
+
+The interactive demo uses a fictional record and makes no wallet requests. Open a public entry's Evidence tab or use `/?proof=ID` to see its signed history. The archive searches earlier IDs for equal normalized game names or matching original-file digests. A human must assess whether the records describe the same discovery.
+
+Before enabling public reviews, apply the additive migration with `npx prisma migrate deploy` on the intended database. Configure the Base registry, stamp contract and RPC, then set server-only `ATLAS_REVIEWERS` to comma-separated reviewer addresses. Leave it empty to disable gold decisions. Old transactions require receipt checks and only v2 stamps accept signed reports.
+
+New submissions snapshot the registry payload and optionally include a SHA-256 digest for a local clip up to 128 MB. The subsequent stamp hashes the exact UTF-8 JSON string stored in stamp_payload with Keccak-256. Its array contains version, title, game, platform, game version, video URL, description, ordered instruction/timestamp pairs, optional clip digest, creation time, author and registry content hash. Check the confirmed Stamp event against the configured contract, hash and author. Public submission and stamping are separate Base transactions that may cost gas.
+
+GET /api/discovery?id=ID exports the payload, transaction and signed messages. Reports use EIP-191 EOA signatures, expire for submission after five minutes, and include the previous review ID. They are stored off chain. Each wallet's latest reproduction counts, excluding the author. Two distinct replay wallets unlock hologram. Two additional designated reviewers must cite evidence for the earliest documented record. A challenge suspends gold until two new decisions. Distinct addresses do not prove distinct humans. This is a review process, not a guarantee of priority or an immutable history. Run `node --experimental-strip-types --test tests/discovery.test.mjs` on Node 22.6+.
+
 ## Edition 07
 
 Drag the WebGL exhibits, use arrow keys or double-click to reset. A sprite viewer takes over on unsupported devices. Reproduced entries are marked on the collection shelf.
@@ -18,7 +28,7 @@ Community compares self-reported results for three featured records. Exchange a 
 
 ## Public archive
 
-Configure the database and wallet services described below for public features. Submit publishes separately. Existing detail pages retain voting and Base stamps. The original schema and stamp payload are unchanged. A stamp records a hash at a point in time. It does not establish priority of discovery or independent reproducibility. Local tests are never included in a stamp.
+Configure the database and wallet services described below for public features. Submit publishes separately. Existing detail pages retain voting and Base stamps. The original v1 fields remain available alongside the new proof history. A stamp records a hash at a point in time. It does not establish priority of discovery or independent reproducibility. Local tests are never included in a stamp.
 
 ## Original release notes — Glitch Hunter Library
 

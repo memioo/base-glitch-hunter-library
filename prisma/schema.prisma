@@ -40,6 +40,9 @@ enum ContestStatus {
 }
 
 model Glitch {
+  discoveryReviews DiscoveryReview[]
+  stamp_payload String?
+  proof_verified Boolean @default(false)
   id                  Int               @id @default(autoincrement())
   title               String
   game_name           String
@@ -254,4 +257,19 @@ model AnalyticsEvent {
   @@index([event_type])
   @@index([glitch_id])
   @@index([created_at])
+}
+
+model DiscoveryReview {
+  id Int @id @default(autoincrement())
+  glitchId Int
+  glitch Glitch @relation(fields:[glitchId], references:[id], onDelete:Cascade)
+  signer String
+  action String
+  details String
+  url String
+  previous Int
+  expires BigInt
+  signature String @unique
+  created DateTime @default(now())
+  @@unique([glitchId, previous])
 }

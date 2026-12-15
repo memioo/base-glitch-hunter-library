@@ -11,6 +11,9 @@ export const colors = [
   ['#59f5dd', '#01748d', '#082838'],
 ];
 export function tint(e: Entry) {
+  if (e.finish === 3) return ['#ffdb68', '#f1b940', '#683313'];
+  if (e.finish === 2) return ['#bafff3', '#8489fa', '#352060'];
+  if (e.finish === 1) return ['#deedff', '#bdc8d4', '#344455'];
   return colors[e.tint ?? e.art ?? hash(e.id) % 6] || colors[0];
 }
 function hash(value: string) {
@@ -67,6 +70,47 @@ export function paint(canvas: HTMLCanvasElement, e: Entry, reverse = false) {
   r(0, 0, 800, 800, shade, 45);
   r(4, 3, 792, 783, grad('#ffffff', shade, 0, 1700), 42);
   r(8, 9, 784, 772, grad(color, shade, 0, 1200), 39);
+  if (e.finish) {
+    const film = ctx.createLinearGradient(0, 40, 805, 570);
+    const ink =
+      e.finish === 3
+        ? [
+            '#6e380b',
+            '#f0ae27',
+            '#fff3a9',
+            '#d78611',
+            '#874314',
+            '#ffce50',
+            '#fff9bf',
+            '#ae600e',
+          ]
+        : e.finish === 2
+          ? [
+              '#7343ec',
+              '#ffafe6',
+              '#b9fdff',
+              '#7effc2',
+              '#dcd4ff',
+              '#9672ed',
+              '#78d4ff',
+              '#fcb0f4',
+              '#fffbca',
+            ]
+          : [
+              '#4a5661',
+              '#d7e6f8',
+              '#fff',
+              '#9daaba',
+              '#404856',
+              '#b2bed0',
+              '#fbffff',
+              '#788091',
+            ];
+    ink.forEach((v, i) => film.addColorStop(i / (ink.length - 1), v));
+    r(9, 9, 782, 770, film, 38);
+    for (let i = 0; i < 375; i++)
+      r(23, 29 + i * 1.94, 754, 1, i % 3 ? '#ffffff26' : '#00000014');
+  }
   for (let i = 0; i < 4; i++) {
     r(149, 28 + i * 20, 502, 13, shade, 6);
     r(151, 31 + i * 20, 498, 11, color, 5);
@@ -95,7 +139,15 @@ export function paint(canvas: HTMLCanvasElement, e: Entry, reverse = false) {
     type('ARCHIVE   /   ' + e.platform, 120, 635, 31, '#eee', 543);
     return;
   }
-  type('GLITCH ATLAS', 109, 175, 32, paper, 270);
+  type(
+    ['GLITCH ATLAS', 'METALLIC', 'HOLOGRAM', 'GOLD'][e.finish || 0] ||
+      'GLITCH ATLAS',
+    109,
+    175,
+    32,
+    paper,
+    270,
+  );
   type(serial(e), 426, 175, 28, paper, 250);
   r(109, 194, 582, 2, paper);
   ctx.save();
@@ -113,6 +165,25 @@ export function paint(canvas: HTMLCanvasElement, e: Entry, reverse = false) {
     for (let j = 0; j < 5; j++)
       r(105 + 11 * i, top - 9 - j * 9, 10, Math.max(1, 6 - j), shade);
     if (rand() > 0.78) r(105 + 11 * i, top + 15, 11, 10, paper);
+  }
+  if (e.finish) {
+    const foil = ctx.createLinearGradient(104, 214, 670, 365);
+    const stops =
+      e.finish === 2
+        ? [
+            '#ff7acf',
+            '#5252ff',
+            '#4effff',
+            '#6dff9a',
+            '#f4efff',
+            '#b268ff',
+            '#ff91fe',
+          ]
+        : ['#00000040', '#ffffffcc', '#00000055', '#ffffffcb'];
+    stops.forEach((v, i) => foil.addColorStop(i / (stops.length - 1), v));
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.globalAlpha = 0.58;
+    r(109, 219, 582, 190, foil);
   }
   ctx.restore();
   type(e.title || 'UNTITLED', 106, 488, 61, '#fffefa', 580);
@@ -159,7 +230,17 @@ export function Cartridge({
   useEffect(() => {
     if (front.current) paint(front.current, e);
     if (back.current) paint(back.current, e, true);
-  }, [e.id, e.title, e.game, e.platform, e.version, e.credit, e.art, e.tint]);
+  }, [
+    e.id,
+    e.title,
+    e.game,
+    e.platform,
+    e.version,
+    e.credit,
+    e.art,
+    e.tint,
+    e.finish,
+  ]);
   const save = () => {
     const card = document.createElement('canvas');
     card.width = 1200;
@@ -260,6 +341,12 @@ export function Cartridge({
           }}
         >
           <canvas width={800} height={800} ref={front} />
+          {!!e.finish && (
+            <div
+              className="glint8"
+              style={{ backgroundPosition: 50 + angle * 1.7 + '% center' }}
+            />
+          )}
           <canvas width={800} height={800} ref={back} className="reverse" />
           {Array.from({ length: 11 }, (_, i) => (
             <i

@@ -4,7 +4,15 @@ import './atlas.css';
 import Collection, { type Display } from './Collection';
 import { Cartridge, colors, tint } from './Cartridge';
 import { Evidence, Community } from './Evidence';
+import { Passport, Review, type Wallet } from './Discovery';
+import type { Report } from '../lib/discovery';
 export type Entry = {
+  finish?: number;
+  reports?: Report[];
+  verified?: string;
+  v2?: boolean;
+  clip?: string;
+
   authorKey?: string;
   stampHash?: string | null;
   id: string;
@@ -359,7 +367,9 @@ export default function Atlas({
   entries,
   standalone = false,
   account,
+  wallet,
 }: {
+  wallet?: Wallet;
   entries: Entry[] | null;
   standalone?: boolean;
   account?: React.ReactNode;
@@ -484,6 +494,17 @@ export default function Atlas({
   const [proof, setProof] = useState(false);
   const [checking, setChecking] = useState(false);
   const [savedMessage, notify] = useState('');
+  const linked = useRef(false);
+  useEffect(() => {
+    if (!ready || linked.current) return;
+    linked.current = true;
+    const id = new URLSearchParams(location.search).get('proof');
+    const record = entries?.find((e) => e.id === id);
+    if (record) {
+      open(record);
+      setProof(true);
+    }
+  }, [ready, entries]);
   const editing = !active && journal.drafts.some((d) => d.id === preview.id);
   function startCheck() {
     setProof(false);
@@ -788,6 +809,13 @@ export default function Atlas({
             </section>
           )}
           <div className="atlas-inner">
+            {tab === 0 && !query && !filter && (
+              <Passport
+                jp={jp}
+                t={t}
+                online={!standalone && entries !== null}
+              />
+            )}
             <div className="toolbar">
               <nav>
                 {[
@@ -923,7 +951,10 @@ export default function Atlas({
                           <Cartridge entry={e} jp={jp} small />
                         )}
                         <span className="device">
-                          {e.platform} {e.version}
+                          {e.platform} {e.version}{' '}
+                          {e.finish
+                            ? ' / ' + ['', 'METALLIC', 'HOLO', 'GOLD'][e.finish]
+                            : ''}
                         </span>
                       </span>
                       <span className="identity">
@@ -1171,7 +1202,19 @@ export default function Atlas({
                     <Bookmark on={journal.saved.includes(active.id)} />
                   </button>
                 </div>
-                {proof && <Evidence t={t} e={active} notes={notes} />}
+                {proof && (
+                  <>
+                    {isPublic(active) && (
+                      <Review
+                        entries={entries || []}
+                        e={active}
+                        t={t}
+                        wallet={wallet}
+                      />
+                    )}
+                    <Evidence t={t} e={active} notes={notes} />
+                  </>
+                )}
                 <div hidden={checking || proof}>
                   {active.source && active.source !== active.video && (
                     <a target="_blank" rel="noreferrer" href={active.source}>

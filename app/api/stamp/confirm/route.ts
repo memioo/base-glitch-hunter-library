@@ -24,21 +24,15 @@ export async function POST(request: NextRequest) {
 
     const glitch = await prisma.glitch.findUnique({
       where: { id: glitchId },
-      select: { id: true, stamp_hash: true },
+      select: { id: true, stamp_hash: true, author_address:true,proof_verified:true,stamp_tx_hash:true },
     });
 
     if (!glitch) {
       return NextResponse.json({ error: 'Glitch not found' }, { status: 404 });
     }
 
-    if (!glitch.stamp_hash) {
-      await prisma.glitch.update({
-        where: { id: glitchId },
-        data: { stamp_tx_hash: txHash },
-      });
-      return NextResponse.json({ ok: true, verified: false, reason: 'stamp_hash missing' });
-    }
-
+    if (!glitch.stamp_hash || !GLITCH_STAMP_ADDRESS) return NextResponse.json({verified:false},{status:422});
+    if(glitch.proof_verified)return NextResponse.json({verified:glitch.stamp_tx_hash===txHash})
     let verified = false;
     let verifiedAt: Date | null = null;
 
@@ -53,6 +47,7 @@ export async function POST(request: NextRequest) {
         hash: txHash as `0x${string}`,
       });
 
+      if(receipt.status!=='success'||await publicClient.getChainId()!==base.id)return NextResponse.json({verified:false},{status:422})
       const expectedContract = GLITCH_STAMP_ADDRESS?.toLowerCase();
       const expectedHash = glitch.stamp_hash.toLowerCase();
 
@@ -67,8 +62,8 @@ export async function POST(request: NextRequest) {
           });
 
           if (decoded.eventName !== 'Stamped') continue;
-          const args = decoded.args as unknown as { hash: `0x${string}`; timestamp: bigint };
-          if (args.hash.toLowerCase() !== expectedHash) continue;
+          const args = decoded.args as unknown as { hash: `0x${string}`; author:string; timestamp: bigint };
+          if (args.author.toLowerCase()!==glitch.author_address.toLowerCase()||args.hash.toLowerCase() !== expectedHash) continue;
 
           verified = true;
           const timestampMs = Number(args.timestamp) * 1000;
@@ -82,10 +77,11 @@ export async function POST(request: NextRequest) {
       console.warn('Stamp confirmation verification skipped:', error);
     }
 
+    if(!verified)return NextResponse.json({verified:false},{status:422})
     const updatedGlitch = await prisma.glitch.update({
-      where: { id: glitchId },
+      where: { id: glitchId,proof_verified:false },
       data: {
-        stamp_tx_hash: txHash,
+        stamp_tx_hash: txHash,proof_verified:true,
         stamped_at: verified ? verifiedAt : null,
       },
       select: {

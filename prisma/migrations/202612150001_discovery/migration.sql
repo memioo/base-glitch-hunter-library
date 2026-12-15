@@ -1,0 +1,9 @@
+ALTER TABLE "Glitch" ADD COLUMN "stamp_payload" TEXT, ADD COLUMN "proof_verified" BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE "DiscoveryReview" (
+"id" SERIAL PRIMARY KEY,
+"glitchId" INTEGER NOT NULL REFERENCES "Glitch"("id") ON DELETE CASCADE,
+"signer" TEXT NOT NULL, "action" TEXT NOT NULL, "details" TEXT NOT NULL,
+"url" TEXT NOT NULL, "previous" INTEGER NOT NULL, "expires" BIGINT NOT NULL,
+"signature" TEXT NOT NULL UNIQUE,"created" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+UNIQUE ("glitchId","previous")
+);

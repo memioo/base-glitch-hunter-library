@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { buildStampPayload, computeStampHash } from '@/lib/stamp';
+import { computeStampHash } from '@/lib/stamp';
 import { notifyNewGlitch } from '@/lib/discord';
 import { checkRateLimit, getRateLimitKey, RATE_LIMITS } from '@/lib/rateLimit';
 
@@ -75,14 +75,9 @@ export async function POST(request: NextRequest) {
     }
 
     const createdAtIso = new Date().toISOString();
-    const stampPayload = buildStampPayload({
-      title,
-      game: game_name,
-      videoUrl: video_url || '',
-      description,
-      createdAtIso,
-      authorIdentifier: author_address,
-    });
+    if(body.fileSha256!=null && (typeof body.fileSha256!=='string'||!/^[0-9a-f]{64}$/.test(body.fileSha256)))return NextResponse.json({error:'Invalid clip hash'},{status:400})
+    const stampPayload=JSON.stringify(['glitch-atlas/v2',title,game_name,platform,game_version||'',video_url||'',description,
+      (reproduction_steps||[]).map((s:{instruction:string,timestamp?:string})=>[s.instruction,s.timestamp||'']),body.fileSha256||null,createdAtIso,author_address,content_hash])
     const stampHash = computeStampHash(stampPayload);
 
     // Create glitch with reproduction steps in a transaction
@@ -98,7 +93,7 @@ export async function POST(request: NextRequest) {
           author_address,
           onchain_glitch_id,
           content_hash,
-          stamp_hash: stampHash,
+          stamp_hash: stampHash, stamp_payload: stampPayload,
           created_at: new Date(createdAtIso),
           // New speedrun fields
           speedrun_category: speedrun_category || 'ANY_PERCENT',

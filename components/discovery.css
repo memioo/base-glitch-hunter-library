@@ -1,0 +1,364 @@
+.atlas .pod-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 0;
+  border-bottom: 1px solid #cccfc3;
+  font-size: 13px;
+}
+.atlas .pod-link i {
+  width: 27px;
+  height: 23px;
+  transform: skew(-12deg);
+  background: linear-gradient(
+    125deg,
+    #6621fe,
+    #f393f5,
+    #a9f9ff,
+    #9aff71,
+    #fffac1,
+    #b867ff
+  );
+  border: 1px solid;
+  border-radius: 4px;
+  box-shadow: 2px 2px #111;
+}
+.atlas .pod-link strong {
+  letter-spacing: -0.04em;
+  font-weight: 1000;
+  font-size: 16px;
+}
+.atlas .pod-link b {
+  margin-left: auto;
+}
+.atlas .pod-link:hover b {
+  color: #5122e6;
+  text-decoration: underline;
+}
+.atlas dialog.passport {
+  width: min(1080px, 95vw);
+  max-height: 94dvh;
+  border-radius: 13px;
+  border: none;
+}
+.atlas .folio8 {
+  display: grid;
+  grid-template-columns: 48% 52%;
+}
+.atlas .vault {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  overflow: hidden;
+  background: #15141a;
+  color: #fff;
+  --foil: #bba4ff;
+}
+.atlas .metal1 {
+  --foil: #d1e7fe;
+}
+.atlas .metal2 {
+  --foil: #95fce9;
+}
+.atlas .metal3 {
+  --foil: #ffdb68;
+}
+.atlas .orbit-lines {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse closest-side,
+      color-mix(in srgb, var(--foil) 33%, transparent),
+      transparent 98%
+    ),
+    repeating-radial-gradient(
+      ellipse closest-side,
+      #ffffff17 0 1px,
+      transparent 1px 22px
+    );
+  mask-image: radial-gradient(ellipse, #000 30%, transparent 78%);
+}
+.atlas .vault .showroom {
+  background: transparent !important;
+  padding: 32px 32px 28px;
+}
+.atlas .vault .showroom:before {
+  display: none;
+}
+.atlas .vault .orbit {
+  margin-bottom: 60px;
+}
+.atlas .vault .cart-actions button {
+  color: white;
+}
+.atlas .vault .edition {
+  color: var(--foil);
+}
+.atlas .metal-name {
+  position: absolute;
+  bottom: 96px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font: 1000 clamp(29px, 4.4vw, 58px)/1 Arial;
+  letter-spacing: -0.075em;
+  color: var(--foil);
+  transform: skew(-10deg);
+  pointer-events: none;
+}
+.atlas .metal2 .metal-name {
+  background: linear-gradient(
+    120deg,
+    #fd97ee 15%,
+    #a69aff,
+    #acfcff,
+    #bdff86,
+    #ffaee8 85%
+  );
+  background-clip: text;
+  color: transparent;
+}
+.atlas .glint8 {
+  position: absolute;
+  inset: 1%;
+  border-radius: 5%;
+  transform: translateZ(12px);
+  backface-visibility: hidden;
+  background: linear-gradient(
+      124deg,
+      transparent 40%,
+      #ffffff0d 45%,
+      #fff7 50%,
+      transparent 57%
+    )
+    50%/300% 100%;
+  mix-blend-mode: screen;
+}
+.atlas .audit {
+  padding: 46px 8% 38px;
+  position: relative;
+}
+.atlas .audit small,
+.atlas .review8 small {
+  font: 700 12px monospace;
+}
+.atlas .audit small b {
+  background: #e2e2dc;
+  padding: 4px 7px;
+}
+.atlas .audit h2 {
+  font-size: clamp(36px, 4vw, 56px);
+  letter-spacing: -0.065em;
+  line-height: 1.08;
+  margin: 21px 0 10px;
+  font-weight: 950;
+}
+.atlas .audit p {
+  font-size: 13px;
+  margin: 0 0 26px;
+  color: #64645d;
+}
+.atlas .audit .exit8 {
+  position: absolute;
+  top: 16px;
+  right: 19px;
+  font-size: 24px;
+  width: 34px;
+}
+.atlas .tracks button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 3px;
+  border-top: 1px solid #cccdc6;
+  color: #64645d;
+  text-align: left;
+}
+.atlas .tracks i {
+  width: 30px;
+  text-align: center;
+  border-radius: 50%;
+  font: bold 12px/28px monospace;
+  border: 1px solid;
+}
+.atlas .tracks button.lit {
+  color: #111;
+}
+.atlas .tracks button.lit i {
+  background: #d5ff39;
+}
+.atlas .tracks button[aria-pressed='true'] i {
+  background: #161616;
+  color: white;
+}
+.atlas .tracks button[aria-pressed='true'] strong {
+  border-bottom: 2px solid;
+}
+.atlas .tracks button:hover strong {
+  color: #5122e6;
+}
+.atlas .tracks small {
+  margin-left: auto;
+  font-size: 11px;
+}
+.atlas .audit .change8 {
+  border-top: 1px solid #cccdc6;
+  padding-top: 16px;
+  margin: 0 0 16px;
+  min-height: 76px;
+  color: #1f1f1b;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.atlas .audit .next8 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  border-radius: 32px;
+  background: #191917;
+  color: white;
+  padding: 13px 24px;
+  font-weight: bold;
+}
+.atlas .next8 span {
+  color: #d5ff39;
+  font-size: 21px;
+}
+.atlas .audit a {
+  display: block;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.atlas .review8 {
+  background: #1a191d;
+  padding: 20px;
+  color: white;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.atlas .review8 h3 {
+  font-size: 19px;
+  margin: 9px 0;
+  color: #d6ff38;
+}
+.atlas .reader .facts .review8 a,
+.atlas .review8 p,
+.atlas .review8 small {
+  color: #fafaf9;
+}
+.atlas .review8 details {
+  border-top: 1px solid #555;
+  padding: 9px 0;
+  margin-top: 14px;
+}
+.atlas .review8 summary {
+  cursor: pointer;
+}
+.atlas .review8 :is(input, select, textarea) {
+  background: white;
+  color: #151516;
+  width: 100%;
+  padding: 9px;
+}
+.atlas .reader .review8 .hot {
+  background: #d6ff38;
+  color: #111;
+}
+@media (max-width: 760px) {
+  .atlas .pod-link span {
+    display: none;
+  }
+  .atlas .pod-link {
+    gap: 9px;
+    font-size: 12px;
+  }
+  .atlas .pod-link strong {
+    font-size: 14px;
+  }
+  .atlas .folio8 {
+    grid-template-columns: 100%;
+  }
+  .atlas .vault .showroom {
+    padding: 14px 16px;
+    height: clamp(200px, 32dvh, 275px);
+  }
+  .atlas .vault .orbit {
+    position: absolute;
+    inset: 9% 18% 13%;
+    margin: 0;
+    min-height: 0;
+  }
+  .atlas .vault .shell {
+    width: min(38vw, 18dvh);
+  }
+  .atlas .vault .cart-actions {
+    display: none;
+  }
+  .atlas .vault .edition {
+    font-size: 11px;
+    margin-right: 44px;
+  }
+  .atlas .vault .metal-name {
+    bottom: 12px;
+    font-size: 28px;
+  }
+  .atlas .audit {
+    padding: 18px 20px;
+    position: static;
+  }
+  .atlas .audit .exit8 {
+    background: #fff;
+    border-radius: 50%;
+    top: 8px;
+    right: 10px;
+    line-height: 34px;
+  }
+  .atlas .audit h2 {
+    font-size: 29px;
+    margin: 9px 0;
+  }
+  .atlas .audit p {
+    font-size: 11px;
+    margin: 0 0 14px;
+  }
+  .atlas .tracks button {
+    padding: 8px 0;
+    font-size: 13px;
+    gap: 8px;
+  }
+  .atlas .tracks small {
+    font-size: 9px;
+  }
+  .atlas .audit .change8 {
+    font-size: 13px;
+    padding-top: 10px;
+    margin-bottom: 6px;
+    min-height: 64px;
+  }
+  .atlas .next8 {
+    font-size: 14px;
+  }
+  .atlas .audit .next8 {
+    padding: 9px 20px;
+  }
+}
+@media (max-width: 760px) {
+  .atlas .vault .edition {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+    display: grid;
+    gap: 7px;
+  }
+  .atlas .vault .edition span {
+    max-width: fit-content;
+  }
+  .atlas .vault .orbit {
+    inset: 10% 18% 14%;
+  }
+}

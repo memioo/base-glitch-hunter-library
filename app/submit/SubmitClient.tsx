@@ -13,6 +13,9 @@ import { glitchRegistryABI, GLITCH_REGISTRY_ADDRESS } from '@/lib/contracts';
 
 export default function SubmitClient() {
   const router = useRouter();
+  const saving=React.useRef('');
+  const pending=React.useRef<{metadata:Record<string,unknown>,author:string,contentHash:string}|null>(null);
+  const [clip,chooseClip]=useState<File|null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -144,6 +147,7 @@ export default function SubmitClient() {
       return;
     }
 
+    if(clip&&clip.size>128*1024*1024){setError('Select a file up to 128 MB.');return}
     if (!isConnected || !address) {
       setError('Connect your wallet first.');
       return;
@@ -167,9 +171,13 @@ export default function SubmitClient() {
     setIsSubmitting(true);
 
     try {
-      const metadataString = JSON.stringify(metadata);
+      if(clip && clip.size>128*1024*1024)throw Error('File too large');
+      const fileSha256=clip?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await clip.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join(''):null;
+      const snapshot={...metadata,fileSha256,reproduction_steps:reproductionSteps.filter(s=>s.instruction.trim())}
+      const metadataString = JSON.stringify(snapshot);
       const contentHash = keccak256(toBytes(metadataString));
 
+      pending.current={metadata:snapshot,author:address,contentHash};
       writeContract({
         address: GLITCH_REGISTRY_ADDRESS,
         abi: glitchRegistryABI,
@@ -199,9 +207,12 @@ export default function SubmitClient() {
     if (isConfirmed && hash && receipt) {
       const saveToDatabase = async () => {
         try {
-          let onchainGlitchId = 0;
+          if(saving.current===hash||!pending.current)return;
+          saving.current=hash;
+          let onchainGlitchId = -1;
 
           for (const log of receipt.logs) {
+            if(log.address.toLowerCase()!==GLITCH_REGISTRY_ADDRESS?.toLowerCase())continue;
             try {
               const decoded = decodeEventLog({
                 abi: glitchRegistryABI,
@@ -210,7 +221,8 @@ export default function SubmitClient() {
               });
 
               if (decoded.eventName === 'GlitchSubmitted' && decoded.args) {
-                const args = decoded.args as unknown as { glitchId: bigint };
+                const args = decoded.args as unknown as { glitchId: bigint;author:string;contentHash:string };
+                if(args.author.toLowerCase()!==pending.current.author.toLowerCase()||args.contentHash!==pending.current.contentHash)continue;
                 onchainGlitchId = Number(args.glitchId);
                 break;
               }
@@ -219,22 +231,8 @@ export default function SubmitClient() {
             }
           }
 
-          const formElement = document.querySelector('form') as HTMLFormElement;
-          if (!formElement) return;
-
-          const formData = new FormData(formElement);
-          const metadata = {
-            title: formData.get('title') as string,
-            game_name: formData.get('game') as string,
-            platform: formData.get('platform') as string,
-            video_url: formData.get('video') as string,
-            description: formData.get('description') as string,
-            tags: formData.get('tags') as string,
-          };
-
-          const metadataString = JSON.stringify(metadata);
-          const contentHash = keccak256(toBytes(metadataString));
-
+          if(onchainGlitchId<0)throw Error('Missing matching submission event');
+          const {metadata,contentHash,author}=pending.current;
           const response = await fetch('/api/glitches', {
             method: 'POST',
             headers: {
@@ -242,10 +240,10 @@ export default function SubmitClient() {
             },
             body: JSON.stringify({
               ...metadata,
-              author_address: address,
+              author_address: author,
               onchain_glitch_id: onchainGlitchId,
               content_hash: contentHash,
-              reproduction_steps: reproductionSteps.filter(s => s.instruction.trim()),
+
             }),
           });
 
@@ -254,6 +252,7 @@ export default function SubmitClient() {
           }
 
           const savedGlitch = await response.json();
+          pending.current=null;
           router.push(`/glitch/${savedGlitch.id}`);
         } catch (error) {
           console.error('Database save error:', error);
@@ -303,7 +302,7 @@ export default function SubmitClient() {
       <main className="page-main">
         <h2 className="page-title">Submit a Glitch</h2>
         <p className="page-subtitle">
-          Share a glitch you found. Short repro steps help the most.
+          Publish a record on Base, then stamp it on the detail page to open signed reviews. Both transactions may incur fees.
         </p>
         <form className="glitch-form" onSubmit={handleSubmit}>
           <div className="glitch-form__field">
@@ -398,6 +397,11 @@ export default function SubmitClient() {
             )}
           </div>
 
+          <div className="glitch-form__field">
+            <label htmlFor="clip">Original clip · optional SHA-256 (up to 128 MB)</label>
+            <input id="clip" type="file" accept="video/*,image/*" onChange={ev=>chooseClip(ev.target.files?.[0]||null)}/>
+            <small>Only the fingerprint is published. Keep the original file.</small>
+          </div>
           <div className="glitch-form__field">
             <label htmlFor="description">
               Description & Reproduction Steps

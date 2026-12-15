@@ -5,7 +5,7 @@ type Props = { t: (en: string, ja: string) => string; notes: Note[] };
 export function Evidence({ e, t, notes }: { e: Entry } & Props) {
   const [hash, set] = useState(''),
     [time, date] = useState(''),
-    [target, compare] = useState(''),
+    [target, compare] = useState(e.clip || ''),
     [msg, say] = useState('');
   const seq = useRef(0);
   const [error, invalid] = useState(false);
@@ -96,6 +96,7 @@ export function Evidence({ e, t, notes }: { e: Entry } & Props) {
             {t('Source', '出典を見る')} ↗
           </a>
         )}
+        {e.clip && <code>SHA-256　{e.clip}</code>}
         {e.stampHash && <code>Keccak-256　{e.stampHash}</code>}
         {e.tx && /^0x[a-f\d]{64}$/i.test(e.tx) && (
           <a

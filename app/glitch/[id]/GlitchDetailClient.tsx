@@ -35,6 +35,7 @@ interface Glitch {
   tags: string;
   author_address: string;
   onchain_glitch_id: number;
+  proof_verified?:boolean;
   stamp_hash?: string | null;
   stamp_tx_hash?: string | null;
   stamped_at?: string | Date | null;
@@ -92,7 +93,8 @@ export default function GlitchDetailClient({
   const router = useRouter();
 
   const [error, setError] = useState<string | null>(null);
-  const [stampTxHash, setStampTxHash] = useState<string | null>(glitch?.stamp_tx_hash || null);
+  const [retryStamp,retry]=useState(0);
+  const [stampTxHash, setStampTxHash] = useState<string | null>(glitch?.proof_verified ? glitch.stamp_tx_hash || null:null);
   const [voteToastTxHash, setVoteToastTxHash] = useState<`0x${string}` | null>(null);
   const [stampToastTxHash, setStampToastTxHash] = useState<`0x${string}` | null>(null);
   const [celebrate, setCelebrate] = useState<null | 'vote' | 'stamp'>(null);
@@ -100,7 +102,7 @@ export default function GlitchDetailClient({
   const [videoError, setVideoError] = useState(false);
 
   useEffect(() => {
-    setStampTxHash(glitch?.stamp_tx_hash || null);
+    setStampTxHash(glitch?.proof_verified ? glitch.stamp_tx_hash || null:null);
   }, [glitch?.stamp_tx_hash, glitch?.id]);
 
   useEffect(() => {
@@ -301,6 +303,8 @@ export default function GlitchDetailClient({
       return;
     }
 
+    if(glitch.stamp_tx_hash){retry(v=>v+1);return}
+    if(address.toLowerCase()!==glitch.author_address.toLowerCase()){setError('Only the submitting wallet can stamp this record.');return;}
     if (!glitch.stamp_hash) {
       setError('stampHash is not ready for this post.');
       return;
@@ -355,32 +359,34 @@ export default function GlitchDetailClient({
   }, [isStampConfirmError, stampConfirmError, targetChainLabel]);
 
   useEffect(() => {
-    if (!isStampConfirmed || !stampWriteTxHash || !glitch) return;
-
+    if(!glitch||stampTxHash)return
+    const receiptHash=isStampConfirmed?stampWriteTxHash:glitch.stamp_tx_hash
+    if(!receiptHash||(!isStampConfirmed&&!retryStamp))return
     const confirm = async () => {
       try {
-        await fetch('/api/stamp/confirm', {
+        const res=await fetch('/api/stamp/confirm', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             glitchId: glitch.id,
-            txHash: stampWriteTxHash,
+            txHash: receiptHash,
           }),
         });
-      } catch (confirmError) {
-        console.error('Stamp confirm error:', confirmError);
-      } finally {
-        setStampTxHash(stampWriteTxHash);
+        if(!res.ok||!(await res.json()).verified)throw Error()
+        setStampTxHash(receiptHash);
         router.refresh();
+      } catch {
+        setError('Receipt not verified. Check the transaction before retrying.');
       }
     };
 
     confirm();
-  }, [isStampConfirmed, stampWriteTxHash, glitch, router]);
+  }, [isStampConfirmed, stampWriteTxHash, glitch, router,retryStamp,stampTxHash]);
 
   useEffect(() => {
     if (!isStampConfirmed || !stampWriteTxHash) return;
 
+    if(stampTxHash!==stampWriteTxHash)return;
     setStampToastTxHash(stampWriteTxHash);
     try {
       navigator.vibrate?.([20, 40, 20]);
@@ -396,7 +402,7 @@ export default function GlitchDetailClient({
       window.clearTimeout(celebrateTimeout);
       window.clearTimeout(toastTimeout);
     };
-  }, [isStampConfirmed, stampWriteTxHash]);
+  }, [isStampConfirmed, stampWriteTxHash,stampTxHash]);
 
   useEffect(() => {
     if (!stampWriteError) return;
@@ -549,8 +555,9 @@ export default function GlitchDetailClient({
                 className={`tag-badge${stampTxHash ? ' tag-badge--success' : ''}`}
                 style={{ fontSize: '0.875rem' }}
               >
-                {stampTxHash ? 'Stamped' : 'Not stamped'}
+                {stampTxHash ? 'Stamped' : 'Unverified'}
               </span>
+              <a href={'/?proof='+glitch.id}>Proof of Discovery ↗</a>
               {stampTxHash ? (
                 <a
                   className="glitch-vote__button"
@@ -565,18 +572,18 @@ export default function GlitchDetailClient({
                 <button
                   type="button"
                   className="glitch-vote__button"
-                  onClick={handleStamp}
+                  onClick={isStampConfirmed?()=>retry(v=>v+1):handleStamp}
                   disabled={
                     !isConnected ||
                     !glitch.stamp_hash ||
                     !GLITCH_STAMP_ADDRESS ||
                     isStampPending ||
                     isStampConfirming ||
-                    !!stampWriteTxHash
+                    (!!stampWriteTxHash&&!isStampConfirmed)
                   }
                   style={{ whiteSpace: 'nowrap' }}
                 >
-                  {stampButtonLabel}
+                  {glitch.stamp_tx_hash||isStampConfirmed?'Check receipt':stampButtonLabel}
                 </button>
               )}
             </section>
@@ -629,7 +636,7 @@ export default function GlitchDetailClient({
               <DiscoveryBadge
                 authorAddress={glitch.author_address}
                 createdAt={glitch.created_at || new Date()}
-                stampTxHash={glitch.stamp_tx_hash}
+                stampTxHash={stampTxHash}
               />
             </section>
           </div>
