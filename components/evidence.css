@@ -209,3 +209,18 @@
 .atlas .receipt-load:focus-within {
   outline: 2px solid blue;
 }
+.atlas .archive01 code {
+  color: #dcff6d;
+  background: none;
+  border: 0;
+  line-height: 1.55;
+  margin: 6px 0 14px;
+  overflow-wrap: anywhere;
+}
+.atlas .archive01 [role='status'] {
+  color: #dcff6d;
+  margin-top: 8px;
+}
+.atlas .archive01 .hot {
+  padding: 0 15px;
+}

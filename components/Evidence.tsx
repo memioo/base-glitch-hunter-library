@@ -1,3 +1,4 @@
+import ArchiveProof from './ArchiveProof';
 import { explorer } from '../lib/solana';
 import { useState, useRef } from 'react';
 import type { Entry, Note } from './Atlas';
@@ -84,6 +85,7 @@ export function Evidence({ e, t, notes }: { e: Entry } & Props) {
   }
   return (
     <div className="trace">
+      {e.id === 'atlas-01' && <ArchiveProof t={t} />}
       <div className="slip">
         <header>
           GLITCH ATLAS　/　{e.id.toUpperCase()} <strong>GA</strong>

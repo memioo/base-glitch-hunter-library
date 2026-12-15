@@ -499,8 +499,12 @@ export default function Atlas({
   useEffect(() => {
     if (!ready || linked.current) return;
     linked.current = true;
-    const id = new URLSearchParams(location.search).get('proof');
-    const record = entries?.find((e) => e.id === id);
+    const id =
+      location.hash === '#GA-01'
+        ? 'atlas-01'
+        : new URLSearchParams(location.search).get('proof');
+    const record =
+      id === 'atlas-01' ? picks[0] : entries?.find((e) => e.id === id);
     if (record) {
       open(record);
       setProof(true);

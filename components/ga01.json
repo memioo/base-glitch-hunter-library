@@ -1,0 +1,20 @@
+{
+  "archiveId": "GA-01",
+  "type": "Historical route documentation",
+  "reportedBy": "Cryo",
+  "reportedOn": "2017-01-10",
+  "source": "https://archives.glitchcity.info/forums/board-110/thread-7770/page-0.html",
+  "video": "https://www.youtube.com/watch?v=VrhHXG3cuAw",
+  "notice": "The Devnet signature identifies the archivist. No priority claim, no gameplay verification. The linked video bytes are not included in this hash.",
+  "slot": 533351778,
+  "confirmation": "finalized",
+  "feeLamports": 5000,
+  "transactionBase64": "Af9z9UTCvetBvQj/hIYdTNeW6UGi5PZMmfbTTfAkCIcUn6Hyti3F8l1atjM4//6OVhCUDGNPcdSr14l3bWflfA0BAAECNKnoMpPLYFSRPxYMNWDv6xblEDE5wMuwpamp4cpgps0FSlNamSkhBk0k6HFg2jh8fDW13bySu4HkH6hAQQVEjY6+4TGFLXbZ2V0hKKFsruQYY2LQzxDuisgskmY43ywBAQEBAF9HbGl0Y2ggQXRsYXMgLyBkZXZuZXQgLyBzaGEyNTY6ODQ5NDJiZGZmYzVmYzJhNzlmZDZiOTNkMTcxZWQxYTU1MTFjMjE1ZjE5OWNkYjk4ZjQ4NjVhODExMGE4MTIxZg==",
+  "stamp_hash": "84942bdffc5fc2a79fd6b93d171ed1a5511c215f199cdb98f4865a8110a8121f",
+  "solana_cluster": "devnet",
+  "stamp_payload": "[\"atlas/solana/v1\",\"なぞのばしょから、はじまりのまへ\",\"ポケットモンスター ダイヤモンド・パール\",\"DS\",\"Diamond / Pearl (region and revision unspecified)\",\"https://www.youtube.com/watch?v=VrhHXG3cuAw\",\"Glitch Atlas GA-01 / Historical archive. Cryo documented this route on 2017-01-10 at Glitch City Laboratories. Source: https://archives.glitchcity.info/forums/board-110/thread-7770/page-0.html — The signer archives this account and makes no claim to discovery or independent reproduction. The linked video is a reference only. 原報告者はCryo。実機での独自検証は未実施。セーブによって復帰できなくなるおそれがあります。\",[\"原報告のルートでは、なぞのばしょでの移動順によって読み込むマップ情報を調整する。\",\"パルパークのリタイア操作を利用して、はじまりのま（マップID 510）でアルセウスの遭遇イベントを起こす。\",\"帰還にはパルパーク状態の解除が必要。これは概要であり、正確な経路と分岐は原報告を参照。\"],\"\",\"4YaU5hi5iGQvtJjb7C411SxiWYfB5JbuDsMYLdSAMMrL\",\"devnet\"]",
+  "proof_verified": true,
+  "stamp_tx_hash": "67E2zB1LuZCson5iPeRBv7vxTHmF2nmjByTCMcDKCwoyC2Tosy8kUKLVciztQHjXJm5i3dfVdX53825oS9GYVARi",
+  "stamped_at": "2026-12-15T13:07:10.000Z",
+  "discoveryReviews": []
+}
