@@ -18,12 +18,12 @@ function hash(value: string) {
   for (const ch of value) n = Math.imul(n ^ ch.charCodeAt(0), 16777619);
   return n >>> 0;
 }
-function serial(e: Entry) {
+export function serial(e: Entry) {
   return e.art !== undefined
     ? 'GA—0' + (e.art + 1)
     : 'GA—' + hash(e.id).toString(16).padStart(8, '0').toUpperCase();
 }
-function paint(canvas: HTMLCanvasElement, e: Entry, reverse = false) {
+export function paint(canvas: HTMLCanvasElement, e: Entry, reverse = false) {
   const ctx = canvas.getContext('2d')!;
   const [paper, color, shade] = tint(e);
   let seed = hash(e.id);

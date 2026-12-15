@@ -1,0 +1,211 @@
+.atlas .slot i {
+  position: absolute;
+  bottom: 6%;
+  left: 6%;
+  z-index: 2;
+  background: #d6ff38;
+  color: #181817;
+  border-radius: 100%;
+  font: bold 14px/22px Arial;
+  width: 22px;
+}
+.atlas .match {
+  margin: 20px 0;
+}
+.atlas .match-main,
+.atlas .exchange {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 5%;
+  padding: 4%;
+  background: #191a17;
+  color: #fafaf5;
+  border-radius: 9px 9px 0 0;
+}
+.atlas .match-main small,
+.atlas .trace small {
+  font: 700 12px monospace;
+  letter-spacing: 1px;
+  color: #d5ff39;
+  display: block;
+  margin-bottom: 16px;
+}
+.atlas .match-main h2 {
+  font-size: clamp(23px, 3.2vw, 56px);
+  font-weight: 950;
+  letter-spacing: -0.055em;
+  margin: 0 0 24px;
+  line-height: 1.2;
+}
+.atlas .match-main > div:first-child button,
+.atlas .rank {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+  padding: 16px 0;
+  border-top: 1px solid #555650;
+  font-size: 14px;
+  font-weight: 700;
+}
+.atlas .match-main span,
+.atlas .rank b {
+  font: 700 16px monospace;
+  color: #d5ff39;
+  white-space: nowrap;
+}
+.atlas .match-main b {
+  margin-left: auto;
+}
+.atlas .match-main button:hover {
+  color: #d5ff39;
+}
+.atlas .match-main p {
+  color: #b9bab3;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.atlas .rank div {
+  overflow-wrap: anywhere;
+}
+.atlas .rank small {
+  margin: 6px 0 0;
+  color: #ccc;
+  letter-spacing: 0;
+}
+.atlas .match summary {
+  background: #d6ff38;
+  border-radius: 0 0 9px 9px;
+  cursor: pointer;
+  font-weight: 800;
+  padding: 18px 4%;
+  font-size: 15px;
+}
+.atlas .exchange {
+  background: #edede6;
+  color: #171815;
+}
+.atlas .exchange input,
+.atlas .trace input {
+  width: 100%;
+  padding: 10px 12px;
+  margin: 5px 0;
+  background: white;
+  color: #161616;
+  border-radius: 5px;
+  font-size: 14px;
+}
+.atlas .exchange button,
+.atlas .trace button,
+.atlas .filepick {
+  background: #171816;
+  color: white;
+  padding: 11px 16px;
+  border-radius: 24px;
+  margin: 7px 0;
+  font-weight: 700;
+  display: inline-block;
+  cursor: pointer;
+  font-size: 14px;
+}
+.atlas .leaders {
+  padding: 18px 0;
+  font-weight: bold;
+  font-size: 14px;
+}
+.atlas .leaders span {
+  padding: 8px;
+  display: inline-block;
+}
+.atlas .trace {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.atlas .trace .slip {
+  padding: 20px 24px;
+  background: #e8e8dd;
+  border-top: 5px solid #151613;
+  margin-bottom: 18px;
+}
+.atlas .trace header {
+  font: 700 13px monospace;
+  display: flex;
+  justify-content: space-between;
+}
+.atlas .trace header strong {
+  font: italic 900 20px/1 Arial;
+  letter-spacing: -2px;
+}
+.atlas .trace small {
+  border-top: 1px dashed #99998d;
+  padding-top: 12px;
+  margin: 14px 0 4px;
+  color: #545549;
+}
+.atlas .trace b {
+  font-size: 20px;
+  display: block;
+}
+.atlas .trace code,
+.atlas .trace time {
+  font: 13px/1.5 monospace;
+  display: block;
+}
+.atlas .trace .filepick {
+  position: relative;
+  overflow: hidden;
+  background: #d5ff39;
+  color: #161616;
+  border: 1px solid;
+}
+.atlas .trace .filepick:focus-within {
+  outline: 2px solid blue;
+}
+.atlas .trace .filepick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.atlas .trace p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+@media (max-width: 700px) {
+  .atlas .match-main,
+  .atlas .exchange {
+    grid-template-columns: 100%;
+    gap: 26px;
+    padding: 22px 16px;
+  }
+  .atlas .reader .subnav {
+    gap: 12px;
+  }
+  .atlas .toolbar nav button {
+    font-size: 13px;
+  }
+  .atlas .toolbar nav {
+    gap: 10px;
+  }
+  .atlas .toolbar nav sup:empty {
+    display: none;
+  }
+}
+.atlas .trace .receipt-load {
+  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  font-weight: 700;
+  border-bottom: 1px solid;
+}
+.atlas .receipt-load input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.atlas .receipt-load:focus-within {
+  outline: 2px solid blue;
+}

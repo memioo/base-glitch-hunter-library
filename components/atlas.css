@@ -1453,3 +1453,43 @@ body:has(.atlas dialog[open]) {
     font-size: 14px;
   }
 }
+.atlas .live-stage .model,
+.atlas .still-preview {
+  position: absolute;
+  inset: -2% 0 2% -6%;
+  width: 106%;
+  height: 100%;
+  pointer-events: auto;
+  touch-action: pan-y;
+  cursor: grab;
+  z-index: 1;
+}
+.atlas .model:active {
+  cursor: grabbing;
+}
+.atlas .still-preview {
+  background: var(--obj) center / auto 76% no-repeat;
+  transform: rotate(-12deg);
+}
+.stage-shadow {
+  position: absolute;
+  bottom: 7%;
+  left: 13%;
+  width: 67%;
+  height: 10%;
+  background: radial-gradient(ellipse, #14093636, transparent 70%);
+  filter: blur(4px);
+}
+.atlas .spin-label {
+  pointer-events: none;
+}
+@media (max-width: 650px) {
+  .atlas .live-stage .model {
+    inset: -6% 0;
+    height: 112%;
+    width: 100%;
+  }
+  .atlas .stage-shadow {
+    bottom: 0;
+  }
+}

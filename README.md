@@ -8,6 +8,14 @@ Run `npm ci --legacy-peer-deps` and `npm run dev`, then open http://localhost:30
 
 Search by game, title or tag, filter by platform and open a record. Save a bookmark or add a test with the platform, version, outcome and notes. Create a private discovery from the homepage. Export the journal as JSON before clearing your browser data. Local records are stored in this browser and origin only, without account sync or encryption.
 
+## Edition 07
+
+Drag the WebGL exhibits, use arrow keys or double-click to reset. A sprite viewer takes over on unsupported devices. Reproduced entries are marked on the collection shelf.
+
+Open Evidence to fingerprint a local clip or image (128 MB max). Save a JSON receipt, then import it for the same record to compare file bytes. SHA-256 and device time are local, independent of public Keccak stamps. No file upload or signature is involved.
+
+Community compares self-reported results for three featured records. Exchange a code containing the alias, three success flags and optional message. The browser stores up to 20 opponents by alias, separately from the journal. Public contributor rankings aggregate votes by uploader address.
+
 ## Public archive
 
 Configure the database and wallet services described below for public features. Submit publishes separately. Existing detail pages retain voting and Base stamps. The original schema and stamp payload are unchanged. A stamp records a hash at a point in time. It does not establish priority of discovery or independent reproducibility. Local tests are never included in a stamp.
@@ -196,3 +204,9 @@ ISC
 ### Cartridge studio
 
 From the homepage choose **Field note**. Pick a shell, add a title, game, platform and optional handle. Save to create a local record. Drag its cartridge horizontally, use arrow keys, or flip it over. The image export includes the label, handle, game and platform. Body text and test notes stay out of the PNG. Local IDs and barcodes are decorative identifiers, not onchain signatures. Editing a local record keeps its ID and previous tests. Public posts show real vote counts when the database is available. The Community tab appears when at least one public record is available.
+
+### Collection
+
+Use **Collect** on a feature or bookmark a record to add it to the shelf. Local discoveries appear automatically. Select a cartridge to inspect it, pin it to open first, or use Arrange and select a second slot to swap them. Each six-slot page exports separately, including the shelf name, cartridge labels and credits but no private notes. The reproduced count includes a cartridge once if it has at least one successful local test.
+
+The collection footer exports a private JSON backup and imports Glitch Atlas journals (up to 10 MB). For separate file-based builds, export from the previous version's Journal and import in Collection. Existing drafts with matching IDs and tests with matching IDs and times take precedence. Bookmarks to public entries require the original records to be available. The JSON includes private notes. Keep it private.

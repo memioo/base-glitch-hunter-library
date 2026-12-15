@@ -27,6 +27,7 @@ async function archive(): Promise<Entry[] | null> {
         tags: true,
         video_url: true,
         stamp_tx_hash: true,
+        stamp_hash: true,
         reproduction_steps: {
           orderBy: { step_number: 'asc' },
           select: { instruction: true },
@@ -48,6 +49,8 @@ async function archive(): Promise<Entry[] | null> {
       tags: r.tags,
       video: r.video_url,
       tx: r.stamp_tx_hash,
+      stampHash: r.stamp_hash,
+      authorKey: r.author_address.toLowerCase(),
       steps: r.reproduction_steps.map((s) => s.instruction),
     }));
   } catch (error) {

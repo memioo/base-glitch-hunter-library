@@ -1,8 +1,12 @@
 'use client';
 import { useState, useEffect, useRef, type FormEvent } from 'react';
 import './atlas.css';
+import Collection, { type Display } from './Collection';
 import { Cartridge, colors, tint } from './Cartridge';
+import { Evidence, Community } from './Evidence';
 export type Entry = {
+  authorKey?: string;
+  stampHash?: string | null;
   id: string;
   title: string;
   tint?: number;
@@ -21,7 +25,7 @@ export type Entry = {
   tx?: string | null;
   steps?: string[];
 };
-type Note = {
+export type Note = {
   entry: Entry;
   when: string;
   device: string;
@@ -29,7 +33,97 @@ type Note = {
   result: string;
   comment: string;
 };
-type Journal = { saved: string[]; notes: Note[]; drafts: Entry[] };
+type Journal = {
+  display?: Display;
+  saved: string[];
+  notes: Note[];
+  drafts: Entry[];
+};
+function mergeJournal(current: Journal, raw: string): Journal {
+  const obj = JSON.parse(raw);
+  function check(ok: unknown) {
+    if (!ok) throw Error('Invalid journal');
+  }
+  const validId = (v: unknown) =>
+    typeof v === 'string' &&
+    /^(?:draft-[a-f0-9-]+|atlas-0[123]|demo-\d+|\d+)$/.test(v);
+  const strings = (o: Record<string, unknown>, keys: string[]) =>
+    keys.every((k) => typeof o[k] === 'string');
+  const validEntry = (e: Entry) =>
+    e &&
+    validId(e.id) &&
+    strings(e, ['title', 'game', 'platform', 'body', 'version', 'tags']) &&
+    [e.credit, e.role, e.source, e.video, e.tx].every(
+      (x) => x == null || typeof x === 'string',
+    ) &&
+    (e.tint === undefined || (Number.isInteger(e.tint) && !!colors[e.tint])) &&
+    (!e.steps ||
+      (Array.isArray(e.steps) && e.steps.every((x) => typeof x === 'string')));
+  check(
+    Array.isArray(obj.saved) &&
+      obj.saved.every(validId) &&
+      Array.isArray(obj.drafts) &&
+      Array.isArray(obj.notes),
+  );
+  const drafts = [...current.drafts],
+    notes = [...current.notes];
+  const ids = new Set(drafts.map((e) => e.id)),
+    tests = new Set(notes.map((n) => n.entry.id + n.when));
+  for (const e of obj.drafts) {
+    check(validEntry(e) && e.id.startsWith('draft-'));
+    if (!ids.has(e.id)) {
+      drafts.push({
+        id: e.id,
+        game: e.game,
+        title: e.title,
+        platform: e.platform,
+        body: e.body,
+        version: e.version,
+        tags: e.tags,
+        credit: e.credit,
+        tint: e.tint,
+        role: e.role,
+      });
+      ids.add(e.id);
+    }
+  }
+  for (const n of obj.notes) {
+    check(
+      validEntry(n.entry) &&
+        strings(n, ['when', 'device', 'version', 'result', 'comment']) &&
+        ['0', '1', '2'].includes(n.result) &&
+        Number.isFinite(Date.parse(n.when)),
+    );
+    const id = n.entry.id + n.when;
+    if (!tests.has(id)) {
+      notes.push({
+        ...n,
+        entry: {
+          ...n.entry,
+          source: undefined,
+          video: undefined,
+          art: undefined,
+        },
+      });
+      tests.add(id);
+    }
+  }
+  const d = obj.display;
+  if (d)
+    check(
+      (d.order === undefined ||
+        (Array.isArray(d.order) && d.order.every(validId))) &&
+        (!d.pin || validId(d.pin)) &&
+        (d.name === undefined || typeof d.name === 'string') &&
+        (d.finish === undefined || [0, 1, 2].includes(d.finish)),
+    );
+  return {
+    saved: Array.from(new Set<string>([...current.saved, ...obj.saved])),
+    drafts,
+    notes,
+    display: current.display ?? d,
+  };
+}
 const key = 'glitch-atlas:journal:1';
 const blank: Journal = { saved: [], notes: [], drafts: [] };
 const editorial = (t: (en: string, ja: string) => string): Entry[] => [
@@ -134,6 +228,52 @@ function Bookmark({ on }: { on: boolean }) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+function Live({ id, jp }: { id: number; jp: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [state, setState] = useState('loading');
+  const [angle, angleTo] = useState(0);
+  useEffect(() => {
+    let disposed = false,
+      clean: (() => void) | undefined;
+    const el = canvas.current!;
+    function fallback() {
+      setState('still');
+    }
+    el.addEventListener('webglcontextlost', fallback);
+    import('./stage')
+      .then(({ mount }) => {
+        if (disposed) return;
+        clean = mount(el, id, angleTo);
+        setState('ready');
+      })
+      .catch(fallback);
+    return () => {
+      disposed = true;
+      clean?.();
+      el.removeEventListener('webglcontextlost', fallback);
+    };
+  }, [id]);
+  if (state === 'still') return <Turntable jp={jp} />;
+  return (
+    <div className="print live-stage">
+      <div className="stage-shadow" />
+      <canvas
+        ref={canvas}
+        className="model"
+        tabIndex={0}
+        role="slider"
+        aria-label={jp ? '3Dモデルを回す' : 'Rotate 3D model'}
+        aria-valuenow={angle}
+        aria-valuemin={-180}
+        aria-valuemax={180}
+      />
+      {state === 'loading' && <span className="still-preview" />}
+      <span className="spin-label">
+        ↔　{jp ? 'ドラッグで回転' : 'DRAG TO ROTATE'}　/　{angle}°
+      </span>
+    </div>
   );
 }
 function Turntable({ jp }: { jp: boolean }) {
@@ -289,6 +429,15 @@ export default function Atlas({
     ...picks,
     ...(tab === 2 ? legacy : []),
   ];
+  const cabinetItems = all.filter(
+    (e) => e.id.startsWith('draft-') || journal.saved.includes(e.id),
+  );
+  const [shelf, setShelf] = useState(false);
+  function switchShelf(value: boolean) {
+    setShelf(value);
+    reset();
+    window.scrollTo(0, 0);
+  }
   const platforms = Array.from(new Set(all.map((e) => e.platform))).sort();
   const [order, sortBy] = useState('latest');
   const visible = all.filter(
@@ -332,16 +481,19 @@ export default function Atlas({
     tags: '',
     body: '',
   });
+  const [proof, setProof] = useState(false);
   const [checking, setChecking] = useState(false);
   const [savedMessage, notify] = useState('');
   const editing = !active && journal.drafts.some((d) => d.id === preview.id);
   function startCheck() {
+    setProof(false);
     setChecking(true);
     notify('');
     dialog.current?.querySelector('.facts')?.scrollTo(0, 0);
   }
   function open(e: Entry | null) {
     notify('');
+    setProof(false);
     setChecking(false);
     if (!e)
       setPreview({
@@ -420,6 +572,8 @@ export default function Atlas({
       setActive(draft);
     }
   }
+  const [message, setMessage] = useState('');
+  const upload = useRef<HTMLInputElement>(null);
   function download() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
@@ -443,7 +597,7 @@ export default function Atlas({
         {account || (
           <header className="page-header">
             <div className="page-header__title">
-              <a href="#" onClick={reset}>
+              <a href="#" onClick={() => switchShelf(false)}>
                 GLITCH ATLAS
               </a>
             </div>
@@ -452,6 +606,25 @@ export default function Atlas({
         <span className="descriptor">
           {t('Game glitch archive', 'ゲームのバグ・裏技アーカイブ')}
         </span>
+        <button
+          className="open-shelf"
+          aria-label={t('Collection', 'コレクション')}
+          aria-pressed={shelf}
+          onClick={() => switchShelf(!shelf)}
+        >
+          <svg
+            width="21"
+            height="21"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <path d="M2 20h20M3 16V4h4v12zM10 16V4h3v12zm7-12 4 11-3 1-4-11z" />
+          </svg>
+          <span>{t('Collection', 'コレクション')}</span>
+          <b>{cabinetItems.length}</b>
+        </button>
         <button className="directory" onClick={() => index(null)}>
           <svg
             viewBox="0 0 24 24"
@@ -473,245 +646,340 @@ export default function Atlas({
           ＋ {t('Field note', '発見をメモ')}
         </button>
       </div>
-      {tab === 0 && !query && !filter && (
-        <section
-          className={'cover issue' + slide}
-          aria-label={t('Featured glitches', '特集')}
-        >
-          <div className="spread">
-            <div className="lead" aria-live="polite" key={'lead-' + slide}>
-              <div className="slug">
-                <i /> {t('FEATURED GLITCH', '特集')}　/　0{slide + 1}　
-                <span>{featured.platform}</span>
-              </div>
-              <h1 className={'word word' + slide}>
-                {['Void Glitch', 'Parallel', 'Forest Exit'][slide]}
-              </h1>
-              <h2>{featured.title}</h2>
-              <div className="credit">
-                {featured.game} <span className="slash"> / </span>{' '}
-                <span className="author">
-                  {featured.role} {credit(featured)}
-                </span>
-              </div>
-              <div className="calls">
-                {featured.video && (
-                  <a
-                    className="watch"
-                    href={featured.video}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <svg width="13" height="14" viewBox="0 0 13 14">
-                      <path fill="currentColor" d="M1 0v14L13 7Z" />
-                    </svg>
-                    {t('YouTube', '映像を見る')}
-                  </a>
-                )}
-                <button className="how" onClick={() => open(featured)}>
-                  {t('Read record', '記録を読む')}　↗
-                </button>
-              </div>
-            </div>
-            <Turntable key={slide} jp={jp} />
-            <div className="pager">
-              <button
-                aria-label={t('Previous', '前の特集')}
-                onClick={() => setSlide((slide + 2) % 3)}
-              >
-                ←
-              </button>
-              <button
-                aria-label={t('Next', '次の特集')}
-                onClick={() => setSlide((slide + 1) % 3)}
-              >
-                →
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-      <div className="atlas-inner">
-        <div className="toolbar">
-          <nav>
-            {[
-              t('Glitches', '発見一覧'),
-              t('Saved', '保存済み'),
-              t('Journal', '検証ノート'),
-              ...(entries?.length ? [t('Community', 'みんなの投稿')] : []),
-            ].map((s, i) => (
-              <button
-                key={i}
-                aria-pressed={tab === i}
-                onClick={() => setTab(i)}
-              >
-                {s}
-                <sup aria-hidden>
-                  {
-                    [
-                      all.length,
-                      all.filter((e) => journal.saved.includes(e.id)).length,
-                      all.filter(
-                        (e) =>
-                          e.id.startsWith('draft-') ||
-                          journal.notes.some((n) => n.entry.id === e.id),
-                      ).length,
-                      entries?.length,
-                    ][i]
-                  }
-                </sup>
-              </button>
-            ))}
-          </nav>
-          <div className="controls">
-            <label className="search">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <circle cx="8" cy="8" r="6" />
-                <path d="M13 13L19 19" />
-              </svg>
-              <input
-                aria-label="Search"
-                type="search"
-                placeholder={t(
-                  'Search by game, glitch or tag…',
-                  'ゲーム名・バグ・裏技で検索…',
-                )}
-                value={query}
-                onChange={(ev) => setQuery(ev.target.value)}
-              />
-            </label>
-            <select
-              aria-label="Platform"
-              value={filter}
-              onChange={(ev) => setFilter(ev.target.value)}
-            >
-              <option value="">{t('All platforms', '全機種')}</option>
-              {platforms.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-        {err && (
-          <p role="alert">
-            {t(
-              'Device storage unavailable. Export before leaving.',
-              '保存に失敗しました。閉じる前に書き出してください。',
-            )}
-          </p>
-        )}
-        {tab === 3 && (
-          <div className="journal">
-            {t('Public posts', '公開投稿')} · {visible.length}
-            <button
-              onClick={() => sortBy(order === 'votes' ? 'latest' : 'votes')}
-            >
-              {order === 'votes'
-                ? t('Most votes', '得票順')
-                : t('Latest', '新着順')}{' '}
-              ⇅
-            </button>
-          </div>
-        )}
-        {tab === 2 && (
-          <div className="journal">
-            {t('Private on this device', 'この端末だけの記録')} ·{' '}
-            {journal.notes.length} {t('tests', '回の検証')}{' '}
+      {shelf ? (
+        <div className="atlas-inner">
+          {err && (
+            <p role="alert">
+              {t('Changes cannot be saved.', '変更を保存できません。')}
+            </p>
+          )}
+          <Collection
+            jp={jp}
+            items={cabinetItems}
+            featured={picks}
+            meta={journal.display || {}}
+            update={(display) => change({ ...journal, display })}
+            open={open}
+            browse={() => switchShelf(false)}
+            add={(e) => change({ ...journal, saved: [...journal.saved, e.id] })}
+            reproduced={
+              new Set(
+                journal.notes
+                  .filter((n) => n.result === '0')
+                  .map((n) => n.entry.id),
+              )
+            }
+          />
+          <div className="backup">
             <button onClick={download}>
-              {t('Export JSON ↓', 'JSONで保存 ↓')}
+              {t('Export all data', '全記録をJSONで保存')} ↓
             </button>
+            <button onClick={() => upload.current?.click()}>
+              {t('Import journal', 'JSONから引き継ぐ')} ↑
+            </button>
+            <input
+              type="file"
+              hidden
+              ref={upload}
+              accept=".json,application/json"
+              onChange={async (ev) => {
+                const file = ev.target.files?.[0];
+                ev.target.value = '';
+                if (!file) return;
+                try {
+                  if (file.size > 10 * 1024 * 1024) throw Error();
+                  const merged = mergeJournal(journal, await file.text());
+                  setMessage(
+                    change(merged)
+                      ? t(
+                          'Imported. Existing records kept.',
+                          '引き継ぎ完了。同じIDの記録は現在の内容を優先しました。',
+                        )
+                      : t('Storage full', '保存できませんでした。'),
+                  );
+                } catch {
+                  setMessage(
+                    t(
+                      'Choose a Glitch Atlas JSON file up to 10 MB.',
+                      '10MB以内のGlitch AtlasのJSONを選んでください。',
+                    ),
+                  );
+                }
+              }}
+            />
+            <small role="status">{message}</small>
           </div>
-        )}
-        <div className="shelf">
-          {visible.map((e) => {
-            const saved = journal.saved.includes(e.id),
-              n = journal.notes.find((x) => x.entry.id === e.id);
-            const mark = t(
-              saved ? 'Remove bookmark' : 'Bookmark',
-              saved ? '保存を解除' : '保存',
-            );
-            return (
-              <article key={e.id}>
-                <button className="record" onClick={() => open(e)}>
-                  <span
-                    className={'poster issue' + (e.art ?? 3)}
-                    style={{ backgroundColor: tint(e)[0] }}
-                  >
-                    <span className="index">
-                      {e.art !== undefined
-                        ? 'ATLAS　/　0' + (e.art + 1)
-                        : isPublic(e)
-                          ? '#' + e.id
-                          : 'LOCAL'}
-                    </span>
-                    {e.art !== undefined ? (
-                      <span className="object" />
-                    ) : (
-                      <Cartridge entry={e} jp={jp} small />
-                    )}
-                    <span className="device">
-                      {e.platform} {e.version}
-                    </span>
-                  </span>
-                  <span className="identity">
-                    <span>{e.game}</span>
-                    <strong>{e.title}</strong>
-                  </span>
-                </button>
-                <div className="byline">
-                  {e.role || t('Posted by', '投稿者')}　
-                  {e.art !== undefined
-                    ? credit(e)
-                    : e.credit || t('You', '自分')}
-                  {e.votes !== undefined && (
-                    <span>
-                      　↑ {e.votes}　{e.posted}
-                    </span>
-                  )}
-                  {n ? '　·　' + results[Number(n.result)] : ''}
-                </div>
-                <button
-                  className="bookmark"
-                  disabled={!ready}
-                  aria-label={mark + ' ' + e.title}
-                  aria-pressed={saved}
-                  onClick={() =>
-                    change({
-                      ...journal,
-                      saved: saved
-                        ? journal.saved.filter((x) => x !== e.id)
-                        : [...journal.saved, e.id],
-                    })
-                  }
-                >
-                  <Bookmark on={saved} />
-                </button>
-              </article>
-            );
-          })}
         </div>
-        {!visible.length && (
-          <div className="empty">
-            {t('No matching records.', '該当する記録がありません。')}{' '}
-            <button onClick={reset}>{t('Show all', 'すべて表示')}</button>
+      ) : (
+        <>
+          {tab === 0 && !query && !filter && (
+            <section
+              className={'cover issue' + slide}
+              aria-label={t('Featured glitches', '特集')}
+            >
+              <div className="spread">
+                <div className="lead" aria-live="polite" key={'lead-' + slide}>
+                  <div className="slug">
+                    <i /> {t('FEATURED GLITCH', '特集')}　/　0{slide + 1}　
+                    <span>{featured.platform}</span>
+                  </div>
+                  <h1 className={'word word' + slide}>
+                    {['Void Glitch', 'Parallel', 'Forest Exit'][slide]}
+                  </h1>
+                  <h2>{featured.title}</h2>
+                  <div className="credit">
+                    {featured.game} <span className="slash"> / </span>{' '}
+                    <span className="author">
+                      {featured.role} {credit(featured)}
+                    </span>
+                  </div>
+                  <div className="calls">
+                    {featured.video && (
+                      <a
+                        className="watch"
+                        href={featured.video}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <svg width="13" height="14" viewBox="0 0 13 14">
+                          <path fill="currentColor" d="M1 0v14L13 7Z" />
+                        </svg>
+                        {t('YouTube', '映像を見る')}
+                      </a>
+                    )}
+                    <button className="how" onClick={() => open(featured)}>
+                      {t('Read record', '記録を読む')}　↗
+                    </button>
+                    <button
+                      className="collect"
+                      aria-pressed={journal.saved.includes(featured.id)}
+                      onClick={() => {
+                        if (!journal.saved.includes(featured.id))
+                          change({
+                            ...journal,
+                            saved: [...journal.saved, featured.id],
+                          });
+                        switchShelf(true);
+                      }}
+                    >
+                      <Bookmark on={journal.saved.includes(featured.id)} />
+                      {journal.saved.includes(featured.id)
+                        ? t('My shelf', '棚を見る')
+                        : t('Collect', '棚に追加')}
+                    </button>
+                  </div>
+                </div>
+                <Live key={slide} id={slide} jp={jp} />
+                <div className="pager">
+                  <button
+                    aria-label={t('Previous', '前の特集')}
+                    onClick={() => setSlide((slide + 2) % 3)}
+                  >
+                    ←
+                  </button>
+                  <button
+                    aria-label={t('Next', '次の特集')}
+                    onClick={() => setSlide((slide + 1) % 3)}
+                  >
+                    →
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+          <div className="atlas-inner">
+            <div className="toolbar">
+              <nav>
+                {[
+                  t('Glitches', '発見一覧'),
+                  t('Saved', '保存済み'),
+                  t('Journal', '検証ノート'),
+                  t('Community', 'コミュニティ'),
+                ].map((s, i) => (
+                  <button
+                    key={i}
+                    aria-pressed={tab === i}
+                    onClick={() => setTab(i)}
+                  >
+                    {s}
+                    <sup aria-hidden>
+                      {
+                        [
+                          all.length,
+                          all.filter((e) => journal.saved.includes(e.id))
+                            .length,
+                          all.filter(
+                            (e) =>
+                              e.id.startsWith('draft-') ||
+                              journal.notes.some((n) => n.entry.id === e.id),
+                          ).length,
+                          entries?.length || undefined,
+                        ][i]
+                      }
+                    </sup>
+                  </button>
+                ))}
+              </nav>
+              <div className="controls">
+                <label className="search">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <circle cx="8" cy="8" r="6" />
+                    <path d="M13 13L19 19" />
+                  </svg>
+                  <input
+                    aria-label="Search"
+                    type="search"
+                    placeholder={t(
+                      'Search by game, glitch or tag…',
+                      'ゲーム名・バグ・裏技で検索…',
+                    )}
+                    value={query}
+                    onChange={(ev) => setQuery(ev.target.value)}
+                  />
+                </label>
+                <select
+                  aria-label="Platform"
+                  value={filter}
+                  onChange={(ev) => setFilter(ev.target.value)}
+                >
+                  <option value="">{t('All platforms', '全機種')}</option>
+                  {platforms.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {err && (
+              <p role="alert">
+                {t(
+                  'Device storage unavailable. Export before leaving.',
+                  '保存に失敗しました。閉じる前に書き出してください。',
+                )}
+              </p>
+            )}
+            {tab === 3 && (
+              <Community
+                t={t}
+                picks={picks}
+                entries={entries}
+                notes={journal.notes}
+                open={open}
+              />
+            )}
+            {tab === 3 && !!entries?.length && (
+              <div className="journal">
+                {t('Public posts', '公開投稿')} · {visible.length}
+                <button
+                  onClick={() => sortBy(order === 'votes' ? 'latest' : 'votes')}
+                >
+                  {order === 'votes'
+                    ? t('Most votes', '得票順')
+                    : t('Latest', '新着順')}{' '}
+                  ⇅
+                </button>
+              </div>
+            )}
+            {tab === 2 && (
+              <div className="journal">
+                {t('Private on this device', 'この端末だけの記録')} ·{' '}
+                {journal.notes.length} {t('tests', '回の検証')}{' '}
+                <button onClick={download}>
+                  {t('Export JSON ↓', 'JSONで保存 ↓')}
+                </button>
+              </div>
+            )}
+            <div className="shelf">
+              {visible.map((e) => {
+                const saved = journal.saved.includes(e.id),
+                  n = journal.notes.find((x) => x.entry.id === e.id);
+                const mark = t(
+                  saved ? 'Remove bookmark' : 'Bookmark',
+                  saved ? '保存を解除' : '保存',
+                );
+                return (
+                  <article key={e.id}>
+                    <button className="record" onClick={() => open(e)}>
+                      <span
+                        className={'poster issue' + (e.art ?? 3)}
+                        style={{ backgroundColor: tint(e)[0] }}
+                      >
+                        <span className="index">
+                          {e.art !== undefined
+                            ? 'ATLAS　/　0' + (e.art + 1)
+                            : isPublic(e)
+                              ? '#' + e.id
+                              : 'LOCAL'}
+                        </span>
+                        {e.art !== undefined ? (
+                          <span className="object" />
+                        ) : (
+                          <Cartridge entry={e} jp={jp} small />
+                        )}
+                        <span className="device">
+                          {e.platform} {e.version}
+                        </span>
+                      </span>
+                      <span className="identity">
+                        <span>{e.game}</span>
+                        <strong>{e.title}</strong>
+                      </span>
+                    </button>
+                    <div className="byline">
+                      {e.role || t('Posted by', '投稿者')}　
+                      {e.art !== undefined
+                        ? credit(e)
+                        : e.credit || t('You', '自分')}
+                      {e.votes !== undefined && (
+                        <span>
+                          　↑ {e.votes}　{e.posted}
+                        </span>
+                      )}
+                      {n ? '　·　' + results[Number(n.result)] : ''}
+                    </div>
+                    <button
+                      className="bookmark"
+                      disabled={!ready}
+                      aria-label={mark + ' ' + e.title}
+                      aria-pressed={saved}
+                      onClick={() =>
+                        change({
+                          ...journal,
+                          saved: saved
+                            ? journal.saved.filter((x) => x !== e.id)
+                            : [...journal.saved, e.id],
+                        })
+                      }
+                    >
+                      <Bookmark on={saved} />
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+            {!visible.length && (tab !== 3 || !!entries?.length) && (
+              <div className="empty">
+                {t('No matching records.', '該当する記録がありません。')}{' '}
+                <button onClick={reset}>{t('Show all', 'すべて表示')}</button>
+              </div>
+            )}
+            <p className="notice">
+              {t(
+                'Notes and test results are stored in this browser.',
+                'メモと検証結果はこのブラウザに保存されます。',
+              )}{' '}
+              {entries === null &&
+                t('Public database offline.', '公開データベース未接続。')}
+            </p>
           </div>
-        )}
-        <p className="notice">
-          {t(
-            'Notes and test results are stored in this browser.',
-            'メモと検証結果はこのブラウザに保存されます。',
-          )}{' '}
-          {entries === null &&
-            t('Public database offline.', '公開データベース未接続。')}
-        </p>
-      </div>
+        </>
+      )}
       <dialog
         ref={people}
         className="people"
@@ -812,6 +1080,19 @@ export default function Atlas({
                 )}
               </p>
             )}
+            {active &&
+              !shelf &&
+              cabinetItems.some((e) => e.id === active.id) && (
+                <button
+                  className="jump-shelf"
+                  onClick={() => {
+                    dialog.current?.close();
+                    switchShelf(true);
+                  }}
+                >
+                  {t('See collection', 'コレクションを見る')}　↗
+                </button>
+              )}
             {savedMessage && (
               <div role="status" className="saved-message">
                 ✓　{savedMessage}
@@ -847,8 +1128,9 @@ export default function Atlas({
                 )}
                 <div className="subnav">
                   <button
-                    aria-pressed={!checking}
+                    aria-pressed={!checking && !proof}
                     onClick={() => {
+                      setProof(false);
                       setChecking(false);
                       notify('');
                     }}
@@ -865,6 +1147,16 @@ export default function Atlas({
                     {t('Test', '検証する')}　{notes.length}
                   </button>
                   <button
+                    aria-pressed={proof}
+                    onClick={() => {
+                      setChecking(false);
+                      setProof(true);
+                      notify('');
+                    }}
+                  >
+                    {t('Evidence', '証拠')}
+                  </button>
+                  <button
                     aria-label={t('Bookmark', '保存')}
                     aria-pressed={journal.saved.includes(active.id)}
                     onClick={() =>
@@ -879,7 +1171,8 @@ export default function Atlas({
                     <Bookmark on={journal.saved.includes(active.id)} />
                   </button>
                 </div>
-                <div hidden={checking}>
+                {proof && <Evidence t={t} e={active} notes={notes} />}
+                <div hidden={checking || proof}>
                   {active.source && active.source !== active.video && (
                     <a target="_blank" rel="noreferrer" href={active.source}>
                       {t('Original source', '出典を見る')} ↗
@@ -1115,6 +1408,7 @@ export default function Atlas({
                     setPreview(active);
                     notify('');
                     setActive(null);
+                    setProof(false);
                     setChecking(false);
                     dialog.current?.scrollTo(0, 0);
                   }}
