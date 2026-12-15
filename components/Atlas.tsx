@@ -132,6 +132,85 @@ function Bookmark({ on }: { on: boolean }) {
     </svg>
   );
 }
+function Turntable({ jp }: { jp: boolean }) {
+  const [frame, setFrame] = useState(7);
+  const origin = useRef<{ x: number; start: number } | null>(null);
+  const adjust = (i: number) => setFrame(Math.min(14, Math.max(0, i)));
+  return (
+    <div className="print">
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label={jp ? '立体物を回す' : 'Rotate model'}
+        aria-valuemin={-28}
+        aria-valuemax={28}
+        aria-valuenow={(frame - 7) * 4}
+        aria-valuetext={(frame - 7) * 4 + '°'}
+        className="turn"
+        onKeyDown={(e) => {
+          if (
+            [
+              'ArrowLeft',
+              'ArrowDown',
+              'ArrowRight',
+              'ArrowUp',
+              'Home',
+              'End',
+            ].includes(e.key)
+          ) {
+            e.preventDefault();
+            adjust(
+              e.key === 'Home'
+                ? 0
+                : e.key === 'End'
+                  ? 14
+                  : frame +
+                    (['ArrowRight', 'ArrowUp'].includes(e.key) ? 1 : -1),
+            );
+          }
+        }}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          origin.current = { x: e.clientX, start: frame };
+        }}
+        onPointerMove={(e) => {
+          const el = e.currentTarget,
+            box = el.getBoundingClientRect();
+          if (origin.current && el.hasPointerCapture(e.pointerId)) {
+            adjust(
+              origin.current.start +
+                Math.round(((e.clientX - origin.current.x) * 25) / box.width),
+            );
+          } else if (
+            e.pointerType === 'mouse' &&
+            !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ) {
+            adjust(Math.round(((e.clientX - box.left) * 14) / box.width));
+          }
+        }}
+        onLostPointerCapture={() => {
+          origin.current = null;
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse' && !origin.current) setFrame(7);
+        }}
+        onDoubleClick={() => setFrame(7)}
+      >
+        <div
+          className="spin"
+          style={{
+            backgroundPosition:
+              (frame % 5) * 25 + '% ' + Math.floor(frame / 5) * 50 + '%',
+          }}
+        />
+      </div>
+      <span className="spin-label" aria-hidden>
+        ↔　{jp ? 'ドラッグで回転' : 'DRAG TO ROTATE'}
+      </span>
+    </div>
+  );
+}
 export default function Atlas({
   entries,
   standalone = false,
@@ -174,6 +253,23 @@ export default function Atlas({
     }
   }
   const [slide, setSlide] = useState(0);
+  const people = useRef<HTMLDialogElement>(null);
+  const [person, setPerson] = useState<string | null>(null);
+  const contributors = Array.from(new Set(editorial(t).map((e) => e.credit!)));
+  function index(name: string | null) {
+    setPerson(name);
+    people.current?.showModal();
+  }
+  function credit(e: Entry) {
+    return (
+      <button className="person" onClick={() => index(e.credit!)}>
+        <span className={'ident issue' + e.art} aria-hidden>
+          {e.credit![0].toUpperCase()}
+        </span>
+        <b>{e.credit}</b>
+      </button>
+    );
+  }
   const picks = editorial(t),
     featured = picks[slide];
   const legacy = journal.notes
@@ -293,6 +389,20 @@ export default function Atlas({
         <span className="descriptor">
           {t('Game glitch archive', 'ゲームのバグ・裏技アーカイブ')}
         </span>
+        <button className="directory" onClick={() => index(null)}>
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <circle cx="9" cy="8" r="4" />
+            <path d="M2 21v-1a7 6 0 0114 0v1M15 4a4 4 0 010 8M18 15q4 1 4 6" />
+          </svg>
+          {t('Credits', '人物索引')}
+        </button>
         <button className="lang" onClick={() => setJp(!jp)}>
           {jp ? 'EN' : '日本語'}
         </button>
@@ -306,7 +416,7 @@ export default function Atlas({
           aria-label={t('Featured glitches', '特集')}
         >
           <div className="spread">
-            <div className="lead" aria-live="polite">
+            <div className="lead" aria-live="polite" key={'lead-' + slide}>
               <div className="slug">
                 <i /> {t('FEATURED GLITCH', '特集')}　/　0{slide + 1}　
                 <span>{featured.platform}</span>
@@ -318,7 +428,7 @@ export default function Atlas({
               <div className="credit">
                 {featured.game} <span className="slash"> / </span>{' '}
                 <span className="author">
-                  {featured.role} <b>{featured.credit}</b>
+                  {featured.role} {credit(featured)}
                 </span>
               </div>
               <div className="calls">
@@ -340,9 +450,7 @@ export default function Atlas({
                 </button>
               </div>
             </div>
-            <div aria-hidden className="print">
-              <div className="object" key={slide} />
-            </div>
+            <Turntable key={slide} jp={jp} />
             <div className="pager">
               <button
                 aria-label={t('Previous', '前の特集')}
@@ -461,13 +569,15 @@ export default function Atlas({
                   <span className="identity">
                     <span>{e.game}</span>
                     <strong>{e.title}</strong>
-                    <span>
-                      {e.role || t('Posted by', '投稿者')}　
-                      {e.credit || t('You', '自分')}
-                      {n ? '　·　' + results[Number(n.result)] : ''}
-                    </span>
                   </span>
                 </button>
+                <div className="byline">
+                  {e.role || t('Posted by', '投稿者')}　
+                  {e.art !== undefined
+                    ? credit(e)
+                    : e.credit || t('You', '自分')}
+                  {n ? '　·　' + results[Number(n.result)] : ''}
+                </div>
                 <button
                   className="bookmark"
                   disabled={!ready}
@@ -504,6 +614,76 @@ export default function Atlas({
         </p>
       </div>
       <dialog
+        ref={people}
+        className="people"
+        aria-label={t('Contributor index', '人物索引')}
+        onClick={(e) => {
+          if (e.target === people.current) people.current.close();
+        }}
+      >
+        <section>
+          <button
+            className="close"
+            aria-label={t('Close', '閉じる')}
+            onClick={() => people.current?.close()}
+          >
+            ×
+          </button>
+          {person ? (
+            <button className="back" onClick={() => setPerson(null)}>
+              ← {t('All credits', '人物索引')}
+            </button>
+          ) : (
+            <div className="eyebrow">GLITCH ATLAS　/　CREDITS</div>
+          )}
+          <h2>{person || t('Contributors', '人物索引')}</h2>
+          {!person
+            ? contributors.map((name) => {
+                const e = picks.find((i) => i.credit === name)!;
+                return (
+                  <button
+                    key={name}
+                    className="person-row"
+                    onClick={() => setPerson(name)}
+                  >
+                    <span className={'ident issue' + e.art}>
+                      {name[0].toUpperCase()}
+                    </span>
+                    <span>
+                      <strong>{name}</strong>
+                      <small>
+                        {e.role}　/　{e.game}
+                      </small>
+                    </span>
+                    →
+                  </button>
+                );
+              })
+            : picks
+                .filter((e) => e.credit === person)
+                .map((e) => (
+                  <div key={e.id} className="profile">
+                    <strong>
+                      {e.role}　/　{e.game}
+                    </strong>
+                    <p>{e.body}</p>
+                    <button
+                      className="profile-link"
+                      onClick={() => {
+                        people.current?.close();
+                        open(e);
+                      }}
+                    >
+                      {e.title}　↗
+                    </button>
+                    <a target="_blank" rel="noreferrer" href={e.source}>
+                      {t('Source', '出典を見る')} ↗
+                    </a>
+                  </div>
+                ))}
+        </section>
+      </dialog>
+      <dialog
         ref={dialog}
         aria-label={t('Field journal', '検証ノート')}
         onClick={(e) => {
@@ -518,6 +698,12 @@ export default function Atlas({
           >
             ×
           </button>
+          {active?.art !== undefined && (
+            <div className={'specimen issue' + active.art}>
+              <div className="object" />
+              <span>GA—0{active.art + 1}</span>
+            </div>
+          )}
           <div className="eyebrow">
             {active?.game || 'NEW DISCOVERY'}{' '}
             {active?.id.startsWith('demo-') && ' / DEMO'}

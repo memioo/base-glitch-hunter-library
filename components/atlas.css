@@ -725,3 +725,357 @@ body:has(.folio) .page-footer :is(a, p) {
     flex: 0 0 auto;
   }
 }
+.atlas .page-header__title a:before {
+  clip-path: none;
+  background: url(/identity.svg) center/contain no-repeat;
+  width: 48px;
+  height: 34px;
+}
+.atlas .page-header__title a {
+  letter-spacing: -1.3px;
+  font-weight: 1000;
+}
+.atlas .descriptor {
+  left: max(29%, calc(50% - 440px));
+}
+.atlas .directory,
+.atlas .person,
+.atlas .author,
+.atlas .byline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.atlas .directory {
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+}
+.atlas .directory:hover,
+.atlas .person:hover b {
+  color: #5016cf;
+  text-decoration: underline;
+}
+.atlas .author {
+  vertical-align: middle;
+}
+.atlas .person b {
+  font: 800 16px Arial;
+  letter-spacing: -0.03em;
+  border-bottom: 1px solid;
+}
+.atlas .ident {
+  display: inline-grid;
+  place-items: center;
+  background: #161616;
+  color: var(--bg);
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  font: italic 900 16px Arial;
+}
+.atlas .byline {
+  font-size: 13px;
+  margin-top: 10px;
+}
+.atlas .byline .ident,
+.atlas .byline .person b {
+  font-size: 14px;
+}
+.atlas .byline .ident {
+  width: 21px;
+  height: 21px;
+}
+.atlas .byline .person b {
+  border: 0;
+}
+.atlas .print:before {
+  pointer-events: none;
+}
+.atlas .turn {
+  position: absolute;
+  inset: 0 6% 6% 0;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.atlas .turn:active {
+  cursor: grabbing;
+}
+.atlas .spin {
+  width: auto;
+  height: 98%;
+  aspect-ratio: 10/9;
+  background-size: 500% 300%;
+  background-repeat: no-repeat;
+  transform: rotate(-12deg);
+  filter: drop-shadow(10px 20px 12px #1b13472e);
+  pointer-events: none;
+}
+.issue0 .spin {
+  background-image: url(/ds-turn.webp);
+}
+.issue1 .spin {
+  background-image: url(/pu-turn.webp);
+}
+.issue2 .spin {
+  background-image: url(/forest-turn.webp);
+}
+.atlas .spin-label {
+  position: absolute;
+  bottom: 5%;
+  left: 46%;
+  transform: translateX(-50%);
+  color: #272614;
+  font: 600 11px monospace;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.atlas .issue0 .object {
+  background-image: url(/cart0.webp);
+}
+.atlas .issue1 .object {
+  background-image: url(/cart1.webp);
+}
+.atlas .issue2 .object {
+  background-image: url(/cart2.webp);
+}
+.atlas .poster .object,
+.atlas .poster.issue0 .object,
+.atlas .poster.issue2 .object {
+  inset: 5% 0 -12%;
+  transform: rotate(-8deg);
+}
+.atlas .poster.issue1 .object {
+  transform: rotate(-16deg);
+}
+.atlas .record:hover .object {
+  transform: translateY(-5%) rotate(0) scale(1.06);
+}
+.atlas .poster:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    130deg,
+    #0001 0 1px,
+    transparent 1px 7px
+  );
+  mask-image: linear-gradient(120deg, transparent 30%, black 120%);
+}
+.atlas .profile-link,
+.atlas .person-row {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+  font-size: 18px;
+  text-align: left;
+  border-top: 1px solid #b6b6ac;
+  padding: 20px 0;
+}
+.atlas .profile-link:hover,
+.atlas .person-row:hover {
+  color: var(--hot);
+}
+.atlas .person-row span:nth-child(2) {
+  flex: 1;
+}
+.atlas .person-row small {
+  display: block;
+  color: #65655f;
+  font-size: 12px;
+}
+.atlas .person-row .ident {
+  width: 42px;
+  height: 42px;
+  font-size: 26px;
+}
+.atlas .people h2 {
+  font-size: 34px;
+  letter-spacing: -0.04em;
+  margin-bottom: 24px;
+}
+.atlas .specimen {
+  position: relative;
+  height: 184px;
+  background: var(--bg);
+  margin: -32px -32px 23px;
+  overflow: hidden;
+  padding: 18px;
+  font: bold 12px monospace;
+}
+.atlas dialog .close {
+  z-index: 2;
+  background: var(--paper);
+  border-radius: 50%;
+  height: 40px;
+  line-height: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas .spin {
+    animation: lift 0.43s ease-out both;
+  }
+  .atlas .lead,
+  .atlas dialog[open] section {
+    animation: appear 0.26s ease-out;
+  }
+  @keyframes lift {
+    from {
+      transform: translateX(8%) rotate(-2deg);
+      opacity: 0.3;
+    }
+    to {
+      transform: translateX(0) rotate(-12deg);
+      opacity: 1;
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0.1;
+      translate: 0 6px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas * {
+    transition: none !important;
+  }
+}
+@media (max-width: 1130px) {
+  .atlas .descriptor {
+    display: none;
+  }
+}
+@media (max-width: 950px) {
+  .atlas .turn {
+    inset: 7% 0 11% -4%;
+  }
+  .atlas .spin {
+    max-width: 100%;
+    height: auto;
+    width: 100%;
+  }
+  .atlas .spin-label {
+    bottom: 8%;
+  }
+}
+@media (max-width: 810px) {
+  .atlas .page-header__title a:before {
+    width: 36px;
+  }
+  .atlas .directory {
+    font-size: 12px;
+  }
+  .atlas .page-header__actions {
+    gap: 7px;
+  }
+  .atlas .folio {
+    gap: 11px;
+  }
+  .atlas .page-header__title a {
+    font-size: 18px;
+  }
+}
+@media (max-width: 650px) {
+  .atlas .page-header__title a {
+    font-size: 16px;
+    letter-spacing: -1px;
+  }
+  .atlas .page-header__title a:before {
+    width: 31px;
+  }
+  .atlas .folio {
+    gap: 9px;
+  }
+  .atlas .directory {
+    font-size: 0;
+    gap: 0;
+    padding: 5px;
+  }
+  .atlas .turn {
+    inset: 0;
+  }
+  .atlas .spin {
+    height: 100%;
+    width: auto;
+  }
+  .atlas .spin-label {
+    display: none;
+  }
+  .atlas .specimen {
+    margin: -20px -20px 18px;
+  }
+  .atlas .author {
+    display: flex;
+  }
+  .atlas .lead h2 {
+    margin-top: clamp(216px, 59vw, 324px);
+  }
+}
+@media (max-width: 367px) {
+  .atlas .folio {
+    gap: 5px;
+  }
+  .atlas .folio button.hot {
+    padding: 0 7px;
+  }
+  .atlas .page-header__title a {
+    font-size: 14px;
+  }
+}
+.atlas .spin {
+  scale: 1.14;
+}
+.atlas .issue0 .spin {
+  scale: 1.22;
+  translate: 0 4%;
+}
+.atlas .issue2 .spin {
+  scale: 1.07;
+}
+@media (max-width: 650px) {
+  .atlas .issue0 .spin {
+    scale: 1.32;
+    translate: 0 6%;
+  }
+  .atlas .issue2 .spin {
+    scale: 1.15;
+  }
+  .atlas .issue1 .spin {
+    scale: 1.18;
+  }
+}
+.atlas .spin {
+  position: relative;
+}
+.atlas .turn[aria-valuenow='0'] .spin {
+  background-size: 0 0;
+}
+.atlas .turn[aria-valuenow='0'] .spin:after {
+  content: '';
+  position: absolute;
+  background: var(--obj) center/contain no-repeat;
+  inset: 18% 15.2% 18% 17%;
+}
+.atlas .issue1 .turn .spin:after {
+  inset: 22% 26.2% 15.2% 17.5%;
+}
+.atlas .issue2 .turn .spin:after {
+  inset: 20.1% 22.6% 17.4% 20.8%;
+}
+@media (max-width: 650px) {
+  .atlas .lead {
+    pointer-events: none;
+  }
+  .atlas .lead :is(a, button) {
+    pointer-events: auto;
+  }
+}
