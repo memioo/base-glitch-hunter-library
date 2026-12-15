@@ -40,7 +40,7 @@ const samples: Entry[] = [
     'Night Transit',
     'Switch',
     '1.2',
-    'The train continues past the terminal into an unlit area.',
+    'Open the map as the doors close and the train keeps moving even after the track ends.',
     'Out of bounds',
     'Board the last train',
     'Open the map as the doors close',
@@ -70,7 +70,7 @@ const samples: Entry[] = [
     'Night Transit',
     'Switch',
     '1.0',
-    'The sky changes twice after entering the tunnel.',
+    'Two suns appear after changing cars in the tunnel.',
     'Visual',
     'Enter at sunset',
     'Switch carriages inside the tunnel',
@@ -85,6 +85,43 @@ const samples: Entry[] = [
   tags,
   steps,
 }));
+const japanese = [
+  [
+    '尾根を越えるとBGMだけが消える',
+    '風の音は残ったまま、山頂のBGMだけが止まる。',
+    '音声',
+    '最後のチェックポイントに着く',
+    '無線が入った瞬間に尾根を越える',
+  ],
+  [
+    '終点を越えて、空を走る列車',
+    'ドアが閉まる瞬間にマップを開くと、列車が線路の先へ走り続ける。',
+    'マップ外',
+    '終点に向かう最終列車に乗る',
+    'ドアが閉まる瞬間にマップを開く',
+  ],
+  [
+    '湖面を歩いて対岸に渡る',
+    '水面の反射が消える一瞬だけ、湖の上を歩ける。',
+    '移動',
+    '東の桟橋に立つ',
+    '反射が消えた瞬間にジャンプする',
+  ],
+  [
+    'ゴールゲートが空中に残る',
+    'リプレイの最終フレームで止めると、ゲートが宙に浮く。',
+    '表示',
+    'コースを1周する',
+    'リプレイの最後のフレームで一時停止する',
+  ],
+  [
+    'トンネルを抜けると太陽がふたつ',
+    '夕方に車両を移ると、空に太陽がふたつ現れる。',
+    '表示',
+    '夕暮れ時にトンネルに入る',
+    'トンネルの中で隣の車両に移る',
+  ],
+];
 const isSample = (e: Entry) => e.id.startsWith('demo-');
 const isPublic = (e: Entry) => /^\d+$/.test(e.id);
 const safe = (url?: string | null) =>
@@ -141,7 +178,23 @@ export default function Atlas({
       setErr(true);
     }
   }
-  const all = [...journal.drafts, ...(entries ?? samples)];
+  const [glitch, setGlitch] = useState(true);
+  const demo = jp
+    ? samples.map((e, i) => {
+        const [title, body, tags, ...steps] = japanese[i];
+        return { ...e, title, body, tags, steps };
+      })
+    : samples;
+  const privateExamples =
+    entries && tab !== 0
+      ? demo.filter(
+          (e) =>
+            journal.saved.includes(e.id) ||
+            journal.notes.some((n) => n.entry.id === e.id),
+        )
+      : [];
+  const all = [...journal.drafts, ...(entries ?? demo), ...privateExamples];
+  const featured = demo[1];
   const platforms = Array.from(new Set(all.map((e) => e.platform))).sort();
   const visible = all.filter(
     (e) =>
@@ -219,29 +272,69 @@ export default function Atlas({
   ];
   return (
     <main className="atlas">
-      <section className="sky">
-        <div className="atlas-inner">
-          <div className="eyebrow">
-            <span className="beacon" /> GLITCH ATLAS &nbsp; / &nbsp;{' '}
-            {entries === null ? 'DEMO' : 'FIELD ARCHIVE'}
-          </div>
-          <h1>
-            Map the
-            <br />
-            impossible<span>.</span>
-          </h1>
-          <p>
-            {t(
-              'Explore game glitches. Document what still works.',
-              'ゲームの裏技を探し、再現できた条件を記録しよう。',
-            )}
-          </p>
+      <div className="atlas-inner">
+        <div className="mast">
+          <h1>{t('Game Glitch Archive', 'ゲームのバグ・裏技図鑑')}</h1>
           <button className="lang" onClick={() => setJp(!jp)}>
             {jp ? 'EN' : '日本語'}
           </button>
         </div>
-      </section>
-      <div className="atlas-inner">
+        {tab === 0 && !query && !filter && (
+          <section className="feature">
+            <div
+              className="scene"
+              data-mode={glitch ? 'bug' : 'normal'}
+              role="img"
+              aria-label={
+                glitch
+                  ? t(
+                      'The train floats past the end of the track',
+                      '列車が線路を越えて空中を走る',
+                    )
+                  : t('Train stopped at the station', '終点で停車する列車')
+              }
+            >
+              <span className="scene-label">
+                {glitch ? 'GLITCH' : 'NORMAL'}
+              </span>
+              <span className="limit">{t('END OF TRACK', '線路の終点')}</span>
+              <span className="train" />
+              <span className="hud">
+                {glitch ? 'X +124   Y 000' : 'X 000   Y 000'}
+              </span>
+            </div>
+            <div className="explain">
+              <div className="eyebrow">
+                <span className="beacon" /> NIGHT TRANSIT　/　
+                {t('DEMO', '架空のゲーム')}
+              </div>
+              <h2>{featured.title}</h2>
+              <p aria-live="polite">
+                {glitch
+                  ? featured.body
+                  : t(
+                      'With the map closed, the train stops at the last station. The track ends here.',
+                      'マップを開かずに乗っていると、列車は終点で停車する。ここから先に線路はない。',
+                    )}
+              </p>
+              <div
+                className="switcher"
+                role="group"
+                aria-label={t('Compare', '挙動を比較')}
+              >
+                <button aria-pressed={!glitch} onClick={() => setGlitch(false)}>
+                  {t('Normal', '通常時')}
+                </button>
+                <button aria-pressed={glitch} onClick={() => setGlitch(true)}>
+                  {t('Glitch', 'バグ発生時')}
+                </button>
+              </div>
+              <button className="how" onClick={() => open(featured)}>
+                {t('View reproduction steps', '再現手順を見る')} <span>→</span>
+              </button>
+            </div>
+          </section>
+        )}
         <div className="controls">
           <label className="search">
             <svg
@@ -260,7 +353,7 @@ export default function Atlas({
               type="search"
               placeholder={t(
                 'Search by game, glitch or tag…',
-                'ゲーム名・現象・タグで検索…',
+                'ゲーム名・バグ・裏技で検索…',
               )}
               value={query}
               onChange={(ev) => setQuery(ev.target.value)}
@@ -298,7 +391,7 @@ export default function Atlas({
         )}
         <nav>
           {[
-            t('Explore', '探索'),
+            t('All glitches', 'バグ一覧'),
             t('Saved', '保存済み'),
             t('My journal', '検証ノート'),
           ].map((s, i) => (
@@ -329,16 +422,20 @@ export default function Atlas({
           return (
             <article key={e.id}>
               <button className="record" onClick={() => open(e)}>
-                <span className="serial">
-                  {isPublic(e)
-                    ? '#' + e.id.padStart(4, '0')
-                    : isSample(e)
-                      ? 'D / 0' + (Number(e.id.slice(5)) + 1)
-                      : 'LOCAL'}
-                </span>
+                {isSample(e) ? (
+                  <span aria-hidden className={'shot shot' + e.id.slice(5)} />
+                ) : (
+                  <span className="serial">
+                    {isPublic(e) ? '#' + e.id.padStart(4, '0') : 'LOCAL'}
+                  </span>
+                )}
                 <span className="identity">
                   <strong>{e.title}</strong>
-                  <span>{e.game}</span>
+                  <span>
+                    {isSample(e) && entries !== null && 'DEMO · '}
+                    {e.game}
+                    {e.tags && '　/　' + e.tags}
+                  </span>
                 </span>
                 <span className="platform">
                   {e.platform}
@@ -405,11 +502,14 @@ export default function Atlas({
               </p>
               <p className="bodycopy">{active.body}</p>
               {!!active.steps?.length && (
-                <ol>
-                  {active.steps.map((s, i) => (
-                    <li key={i}>{s}</li>
-                  ))}
-                </ol>
+                <>
+                  <h3>{t('Reproduction steps', '再現手順')}</h3>
+                  <ol>
+                    {active.steps.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ol>
+                </>
               )}
               {safe(active.video) && (
                 <a href={safe(active.video)} target="_blank" rel="noreferrer">
