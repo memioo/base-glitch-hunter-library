@@ -144,7 +144,7 @@ export default async function GlitchDetailPage({ params }: { params: Promise<{ i
         },
         publisher: {
           '@type': 'Organization',
-          name: 'Glitch Hunter Library',
+          name: 'Glitch Atlas',
         },
         ...(publishedAt ? { datePublished: publishedAt } : {}),
         ...(updatedAt ? { dateModified: updatedAt } : {}),

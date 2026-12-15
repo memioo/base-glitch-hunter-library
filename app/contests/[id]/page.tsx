@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: ContestPageProps): Promise<Me
   const contestId = parseInt(id, 10);
 
   if (isNaN(contestId)) {
-    return { title: 'Contest | Glitch Hunter Library' };
+    return { title: 'Contest | Glitch Atlas' };
   }
 
   const contest = await prisma.contest.findUnique({
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: ContestPageProps): Promise<Me
   });
 
   return {
-    title: `${contest?.title || 'Contest'} | Glitch Hunter Library`,
+    title: `${contest?.title || 'Contest'} | Glitch Atlas`,
     description: 'Join this glitch hunting contest',
   };
 }

@@ -51,7 +51,7 @@ export default function Header({ actionText = 'Submit', actionHref = '/submit' }
   return (
     <header className="page-header">
       <h1 className="page-header__title">
-        <Link href="/">GLITCH_HUNTER_LIB</Link>
+        <Link href="/">GLITCH ATLAS</Link>
       </h1>
       <div className="page-header__actions">
         {isConnected ? (
@@ -82,7 +82,7 @@ export default function Header({ actionText = 'Submit', actionHref = '/submit' }
             onClick={handleConnect}
             disabled={isPending}
           >
-            {isPending ? 'Connecting...' : '[CONNECT]'}
+            {isPending ? 'Connecting...' : 'Connect'}
           </button>
         )}
         <Link href={actionHref} className="page-header__action">

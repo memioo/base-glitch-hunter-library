@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: GamePageProps): Promise<Metad
   const gameName = decodeURIComponent(slug);
 
   return {
-    title: `${gameName} Glitches | Glitch Hunter Library`,
+    title: `${gameName} Glitches | Glitch Atlas`,
     description: `Discover glitches for ${gameName}`,
   };
 }

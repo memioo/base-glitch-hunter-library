@@ -8,7 +8,7 @@ import { getLeaderboard } from '@/lib/ranking';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Leaderboard | Glitch Hunter Library',
+  title: 'Leaderboard | Glitch Atlas',
   description: 'Top glitch hunters ranked by reputation points',
 };
 

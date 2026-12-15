@@ -19,10 +19,6 @@ export default function Footer() {
         ))}
       </nav>
 
-      <p style={{ color: 'var(--accent-green)', marginBottom: '0.75rem' }}>
-        {'>'} SYSTEM STATUS: ONLINE
-      </p>
-
       <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
         <a href="https://github.com/memioo/base-glitch-hunter-library" target="_blank" rel="noopener noreferrer">
           [GITHUB]
@@ -33,7 +29,7 @@ export default function Footer() {
         <Link href="/terms">[TERMS]</Link>
       </div>
 
-      <p>(C) 2025 GLITCH_HUNTER_LIB</p>
+      <p>(C) 2025 GLITCH ATLAS</p>
     </footer>
   );
 }

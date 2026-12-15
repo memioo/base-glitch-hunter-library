@@ -8,8 +8,8 @@ const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://memida.xyz';
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: 'Glitch Hunter Library',
-    template: '%s | Glitch Hunter Library',
+    default: 'Glitch Atlas',
+    template: '%s | Glitch Atlas',
   },
   description: 'Post, vote, and stamp legendary game glitches with a hash proof on Base mainnet.',
   icons: {
@@ -18,23 +18,23 @@ export const metadata: Metadata = {
     shortcut: ['/icon.png'],
   },
   openGraph: {
-    title: 'Glitch Hunter Library',
+    title: 'Glitch Atlas',
     description: 'Post, vote, and stamp legendary game glitches with a hash proof on Base mainnet.',
     url: appUrl,
-    siteName: 'Glitch Hunter Library',
+    siteName: 'Glitch Atlas',
     images: [
       {
         url: `${appUrl}/og.png`,
         width: 1200,
         height: 630,
-        alt: 'Glitch Hunter Library',
+        alt: 'Glitch Atlas',
       },
     ],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Glitch Hunter Library',
+    title: 'Glitch Atlas',
     description: 'Post, vote, and stamp legendary game glitches with a hash proof on Base mainnet.',
     images: [`${appUrl}/og.png`],
   },
@@ -47,10 +47,10 @@ export const metadata: Metadata = {
       version: 'next',
       imageUrl: `${appUrl}/og.png`,
       button: {
-        title: 'Launch Glitch Hunter',
+        title: 'Launch Glitch Atlas',
         action: {
           type: 'launch_miniapp',
-          name: 'Glitch Hunter Library',
+          name: 'Glitch Atlas',
           url: appUrl,
           splashImageUrl: `${appUrl}/splash.png`,
           splashBackgroundColor: '#121212',

@@ -1,4 +1,21 @@
-# Glitch Hunter Library
+# Glitch Atlas
+
+**Map the impossible.** Explore game glitches and keep a personal record of which platform and version reproduced each discovery.
+
+## Try the Atlas
+
+Run `npm ci --legacy-peer-deps` and `npm run dev`, then open http://localhost:3000. The homepage uses labeled fictional examples if DATABASE_URL is absent or the archive cannot be read. A connected empty archive shows no public records. The Atlas interface supports Japanese and English.
+
+Search by game, title or tag, filter by platform and open a record. Save a bookmark or add a test with the platform, version, outcome and notes. Create a private discovery from the homepage. Export the journal as JSON before clearing your browser data. Local records are stored in this browser and origin only, without account sync or encryption.
+
+## Public archive
+
+Configure the database and wallet services described below for public features. Submit publishes separately. Existing detail pages retain voting and Base stamps. The original schema and stamp payload are unchanged. A stamp records a hash at a point in time. It does not establish priority of discovery or independent reproducibility. Local tests are never included in a stamp.
+
+## Original release notes — Glitch Hunter Library
+
+The following documents the hackathon release, including its original deployment and setup.
+
 
 > 🏆 **Base Japan Hackathon — Judges' Award (審査員賞)**
 

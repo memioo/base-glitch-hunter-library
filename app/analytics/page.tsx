@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Analytics | Glitch Hunter Library',
+  title: 'Analytics | Glitch Atlas',
   description: 'Platform statistics and insights',
 };
 

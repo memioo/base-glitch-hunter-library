@@ -2,8 +2,8 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 
 export const metadata = {
-  title: 'Terms of Use | Glitch Hunter Library',
-  description: 'Terms of Use for Glitch Hunter Library.',
+  title: 'Terms of Use | Glitch Atlas',
+  description: 'Terms of Use for Glitch Atlas.',
   alternates: {
     canonical: '/terms',
   },
@@ -13,13 +13,13 @@ const TERMS_SECTIONS = [
   {
     title: '1. Acceptance of Terms',
     body: [
-      'By accessing or using Glitch Hunter Library (the "Service"), you agree to these Terms of Use. If you do not agree, please do not use the Service.',
+      'By accessing or using Glitch Atlas (the "Service"), you agree to these Terms of Use. If you do not agree, please do not use the Service.',
     ],
   },
   {
     title: '2. Description of Service',
     body: [
-      'Glitch Hunter Library is a small experimental web application on the Base network that allows users to submit and view game glitch content. The Service is provided "as is" for informational and entertainment purposes only.',
+      'Glitch Atlas is a small experimental web application on the Base network that allows users to submit and view game glitch content. The Service is provided "as is" for informational and entertainment purposes only.',
     ],
   },
   {
@@ -73,7 +73,7 @@ export default function TermsPage() {
       <Header actionText="Submit" actionHref="/submit" />
       <main className="page-main">
         <article className="terms-content">
-          <h1 className="terms-title">Glitch Hunter Library - Terms of Use</h1>
+          <h1 className="terms-title">Glitch Atlas - Terms of Use</h1>
           <p className="terms-updated">Last updated: 2025-12-12</p>
 
           {TERMS_SECTIONS.map((section) => (

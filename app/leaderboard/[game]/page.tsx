@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: GameLeaderboardPageProps): Pr
   const gameName = decodeURIComponent(game);
 
   return {
-    title: `${gameName} Leaderboard | Glitch Hunter Library`,
+    title: `${gameName} Leaderboard | Glitch Atlas`,
     description: `Top glitch hunters for ${gameName}`,
   };
 }

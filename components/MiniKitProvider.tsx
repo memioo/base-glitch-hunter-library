@@ -14,7 +14,7 @@ export function MiniKitProvider({ children }: MiniKitProviderProps) {
       chain={base}
       config={{
         appearance: {
-          name: 'Glitch Hunter Library',
+          name: 'Glitch Atlas',
           logo: `${process.env.NEXT_PUBLIC_APP_URL || ''}/icon.png`,
         },
       }}

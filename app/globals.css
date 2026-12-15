@@ -1,5 +1,5 @@
 /* ============================================
-   GLITCH HUNTER LIBRARY
+   GLITCH ATLAS
    PIXEL ART / RETRO GAME STYLE
    Inspired by classic RPG menus & 8-bit games
    ============================================ */
@@ -8,20 +8,20 @@
 
 :root {
   /* NES/SNES inspired palette */
-  --bg-dark: #1a1a2e;
-  --bg-medium: #16213e;
+  --bg-dark: #0c1017;
+  --bg-medium: #151c26;
   --bg-light: #0f3460;
   --text-main: #e8e8e8;
   --text-dim: #a0a0a0;
-  --accent-gold: #f4d03f;
+  --accent-gold: #ff875e;
   --accent-red: #e74c3c;
-  --accent-blue: #5dade2;
+  --accent-blue: #91c2e7;
   --accent-green: #58d68d;
   --accent-purple: #af7ac5;
   --border-light: #4a4a6a;
   --border-highlight: #7a7aaa;
-  --menu-bg: #2a2a4e;
-  --menu-border: #5a5a8a;
+  --menu-bg: #192231;
+  --menu-border: #354151;
 
   /* Legacy variable compatibility */
   --c-text-muted: var(--text-dim);
@@ -223,7 +223,7 @@ hr {
 }
 
 .hero::before {
-  content: '★ GLITCH HUNTER ★';
+  content: '★ GLITCH ATLAS ★';
   display: block;
   font-family: 'Press Start 2P', monospace;
   font-size: 0.5rem;
@@ -2382,4 +2382,24 @@ code {
 .button-secondary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+body {background:#0c1017}
+.page-header,.page-footer{background:#0c1017;border:0;box-shadow:none;margin:auto;padding:18px 0;width:min(1150px,90%);font:14px Arial,sans-serif}
+.page-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #29313d}
+.page-header__title{margin:0;padding:0}
+.page-header__title a{display:flex;align-items:center;gap:9px;color:#faf7ee;font:900 20px Arial,sans-serif;letter-spacing:-1px;text-shadow:none}
+.page-header__title a:before{content:'';background:url(/mark.svg) center/contain no-repeat;width:32px;height:32px}
+.page-header .wallet-button,.page-header .page-header__action{background:none;box-shadow:none;border:1px solid #434c5e;color:#f9f5ec;font:600 14px Arial,sans-serif;padding:9px 16px;border-radius:7px;text-shadow:none}
+.page-header .page-header__action{border-color:#ff875e;color:#ff986e}
+.page-header :is(.wallet-button,.page-header__action):hover{background:#242d3a;transform:none}
+.page-header__actions{display:flex;gap:10px}
+.page-footer{padding:30px 0;border-top:1px solid #29313d;text-align:center}
+.page-footer a,.page-footer p{color:#aab5c5;font:12px monospace}
+@media(max-width:640px){
+.page-header{flex-direction:row;gap:4px;flex-wrap:wrap}
+.page-header__title a{font-size:15px;gap:4px;letter-spacing:-.6px}
+.page-header__title a:before{width:23px;height:23px}
+.page-header .wallet-button,.page-header .page-header__action{font-size:12px;padding:8px}
+.page-header__actions{gap:5px;width:auto}
 }

@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: ProfilePageProps): Promise<Me
   const userId = parseInt(id, 10);
 
   if (isNaN(userId)) {
-    return { title: 'Profile | Glitch Hunter Library' };
+    return { title: 'Profile | Glitch Atlas' };
   }
 
   const user = await prisma.user.findUnique({
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: ProfilePageProps): Promise<Me
   const name = user?.display_name || (user?.wallet_address ? `${user.wallet_address.slice(0, 6)}...` : 'Hunter');
 
   return {
-    title: `${name}'s Profile | Glitch Hunter Library`,
+    title: `${name}'s Profile | Glitch Atlas`,
     description: `View ${name}'s glitch discoveries and achievements`,
   };
 }
