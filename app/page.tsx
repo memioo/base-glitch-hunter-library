@@ -15,6 +15,8 @@ async function archive(): Promise<Entry[] | null> {
       orderBy: { id: 'desc' },
       select: {
         id: true,
+        author_address: true,
+        user: { select: { display_name: true } },
         title: true,
         game_name: true,
         platform: true,
@@ -31,6 +33,9 @@ async function archive(): Promise<Entry[] | null> {
     });
     return rows.map((r) => ({
       id: String(r.id),
+      credit:
+        r.user?.display_name ||
+        r.author_address.slice(0, 6) + '…' + r.author_address.slice(-4),
       title: r.title,
       game: r.game_name,
       platform: r.platform,
@@ -50,8 +55,8 @@ export default async function Home() {
   return (
     <>
       <MiniKitReady />
-      <Header />
-      <Atlas entries={await archive()} />
+
+      <Atlas entries={await archive()} account={<Header />} />
       <Footer />
     </>
   );

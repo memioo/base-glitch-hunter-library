@@ -4,6 +4,10 @@ import './atlas.css';
 export type Entry = {
   id: string;
   title: string;
+  credit?: string;
+  source?: string;
+  art?: number;
+  role?: string;
   game: string;
   platform: string;
   version: string;
@@ -24,105 +28,94 @@ type Note = {
 type Journal = { saved: string[]; notes: Note[]; drafts: Entry[] };
 const key = 'glitch-atlas:journal:1';
 const blank: Journal = { saved: [], notes: [], drafts: [] };
-const samples: Entry[] = [
-  [
-    'The silent summit',
-    'Signal Peak',
-    'PC',
-    '1.0',
-    'At the last ridge the music stops, but the wind loop continues. Does it persist after a reload?',
-    'Audio',
-    'Reach the last checkpoint',
-    'Cross the ridge during the radio call',
-  ],
-  [
-    'Beyond the last station',
-    'Night Transit',
-    'Switch',
-    '1.2',
-    'Open the map as the doors close and the train keeps moving even after the track ends.',
-    'Out of bounds',
-    'Board the last train',
-    'Open the map as the doors close',
-  ],
-  [
-    'Mirror lake shortcut',
-    'Signal Peak',
-    'PC',
-    '1.1',
-    'A short route across the lake after the reflection changes.',
-    'Movement',
-    'Walk to the east pier',
-    'Jump as the reflection disappears',
-  ],
-  [
-    'The floating gate',
-    'Relay Circuit',
-    'Wii',
-    '1.0',
-    'A gate stays in the air when a replay ends on the last frame.',
-    'Visual',
-    'Finish a lap',
-    'Pause the replay on the final frame',
-  ],
-  [
-    'Two sunsets',
-    'Night Transit',
-    'Switch',
-    '1.0',
-    'Two suns appear after changing cars in the tunnel.',
-    'Visual',
-    'Enter at sunset',
-    'Switch carriages inside the tunnel',
-  ],
-].map(([title, game, platform, version, body, tags, ...steps], i) => ({
-  id: 'demo-' + i,
-  title,
-  game,
-  platform,
-  version,
-  body,
-  tags,
-  steps,
-}));
-const japanese = [
-  [
-    '尾根を越えるとBGMだけが消える',
-    '風の音は残ったまま、山頂のBGMだけが止まる。',
-    '音声',
-    '最後のチェックポイントに着く',
-    '無線が入った瞬間に尾根を越える',
-  ],
-  [
-    '終点を越えて、空を走る列車',
-    'ドアが閉まる瞬間にマップを開くと、列車が線路の先へ走り続ける。',
-    'マップ外',
-    '終点に向かう最終列車に乗る',
-    'ドアが閉まる瞬間にマップを開く',
-  ],
-  [
-    '湖面を歩いて対岸に渡る',
-    '水面の反射が消える一瞬だけ、湖の上を歩ける。',
-    '移動',
-    '東の桟橋に立つ',
-    '反射が消えた瞬間にジャンプする',
-  ],
-  [
-    'ゴールゲートが空中に残る',
-    'リプレイの最終フレームで止めると、ゲートが宙に浮く。',
-    '表示',
-    'コースを1周する',
-    'リプレイの最後のフレームで一時停止する',
-  ],
-  [
-    'トンネルを抜けると太陽がふたつ',
-    '夕方に車両を移ると、空に太陽がふたつ現れる。',
-    '表示',
-    '夕暮れ時にトンネルに入る',
-    'トンネルの中で隣の車両に移る',
-  ],
+const editorial = (t: (en: string, ja: string) => string): Entry[] => [
+  {
+    id: 'atlas-01',
+    art: 0,
+    title: t(
+      'Through the void to the Hall of Origin',
+      'なぞのばしょから、はじまりのまへ',
+    ),
+    game: t(
+      'Pokémon Diamond & Pearl',
+      'ポケットモンスター ダイヤモンド・パール',
+    ),
+    platform: 'DS',
+    version: '',
+    tags: t('Out of bounds', 'マップ外'),
+    credit: 'Cryo',
+    role: t('Route documented by', 'ルート報告'),
+    source:
+      'https://archives.glitchcity.info/forums/board-110/thread-7770/page-0.html',
+    video: 'https://www.youtube.com/watch?v=VrhHXG3cuAw',
+    body: t(
+      'On January 10, 2017, Cryo documented a route to encounter Arceus without the Azure Flute. The credit is for this route, not the original void glitch. Incorrect saves may strand your character.',
+      '2017年1月10日、Cryoは「てんかいのふえ」を使わずにアルセウスと遭遇する経路を報告した。クレジットはこの経路の報告者を示す。移動先でセーブすると復帰できなくなる危険がある。',
+    ),
+    steps: [
+      t(
+        'The documented route uses the void in Diamond or Pearl. Platinum has different barriers.',
+        '対象はDS版のダイヤモンド・パール。プラチナでは進行を妨げる壁の仕様が異なる。',
+      ),
+      t(
+        'The player reaches map 510 and triggers the encounter using the Pal Park Retire interaction. Consult the original for the exact setup.',
+        'マップID 510に移動し、パルパークのリタイア操作を利用して遭遇イベントを起こす。詳細な条件は報告原文を参照。',
+      ),
+    ],
+  },
+  {
+    id: 'atlas-02',
+    art: 1,
+    title: t(
+      'Parallel universes in Super Mario 64',
+      '平行世界を経由してスターを取る',
+    ),
+    game: t('Super Mario 64', 'スーパーマリオ64'),
+    platform: 'N64',
+    version: '',
+    tags: t('Parallel universes', '平行世界'),
+    credit: 'pannenkoek2012',
+    role: t('Analysis by', '解説'),
+    video: 'https://www.youtube.com/watch?v=kpk2tdsPh0A',
+    source: 'https://www.youtube.com/watch?v=kpk2tdsPh0A',
+    body: t(
+      'In a 2016 tool-assisted demonstration, pannenkoek2012 used distant copies of the collision map to reach the Watch for Rolling Rocks star. The author marks this route as outdated.',
+      '2016年の解説映像では、遠く離れた場所にも地形の当たり判定が現れる性質を利用し、スターを取る過程を追える。ツールを使った当時の記録で、投稿者は旧手法と明示している。',
+    ),
+  },
+  {
+    id: 'atlas-03',
+    art: 2,
+    title: t(
+      'Forest escape via crouch stab',
+      'しゃがみ突きでコキリの森を抜ける',
+    ),
+    game: t(
+      'The Legend of Zelda: Ocarina of Time',
+      'ゼルダの伝説 時のオカリナ',
+    ),
+    platform: 'N64',
+    version: '',
+    tags: t('Sequence break', '順序飛ばし'),
+    credit: 'Pokey',
+    role: t('Method discovered by', '手法の発見者'),
+    source: 'https://www.zeldaspeedruns.com/oot/majorsb/forest-escape',
+    body: t(
+      'The Crouch Stab Clip gets past the child guarding the forest exit. ZeldaSpeedRuns credits this method to Pokey.',
+      '森の出口をふさぐ子どもの脇をすり抜ける手法。ZeldaSpeedRunsではこの手法の発見者をPokeyと記載している。',
+    ),
+    steps: [
+      t(
+        'Requires a Deku Shield and either a Kokiri Sword or a Deku Stick.',
+        'デクの盾と、コキリの剣またはデクの棒が必要。',
+      ),
+      t(
+        'The setup changes once Zelda’s Lullaby has been learned.',
+        'ゼルダの子守歌の習得後は立ち位置が変わるため、別の準備が必要。',
+      ),
+    ],
+  },
 ];
-const isSample = (e: Entry) => e.id.startsWith('demo-');
 const isPublic = (e: Entry) => /^\d+$/.test(e.id);
 const safe = (url?: string | null) =>
   url && /^https?:\/\//i.test(url) ? url : undefined;
@@ -142,9 +135,11 @@ function Bookmark({ on }: { on: boolean }) {
 export default function Atlas({
   entries,
   standalone = false,
+  account,
 }: {
   entries: Entry[] | null;
   standalone?: boolean;
+  account?: React.ReactNode;
 }) {
   const [jp, setJp] = useState(false),
     [journal, setJournal] = useState(blank),
@@ -157,7 +152,7 @@ export default function Atlas({
   const dialog = useRef<HTMLDialogElement>(null);
   const t = (en: string, ja: string) => (jp ? ja : en);
   useEffect(() => {
-    setJp(navigator.language.startsWith('ja'));
+    setJp(standalone || navigator.language.startsWith('ja'));
     const q = new URLSearchParams(location.search);
     setQuery(q.get('query') || q.get('q') || '');
     try {
@@ -178,23 +173,21 @@ export default function Atlas({
       setErr(true);
     }
   }
-  const [glitch, setGlitch] = useState(true);
-  const demo = jp
-    ? samples.map((e, i) => {
-        const [title, body, tags, ...steps] = japanese[i];
-        return { ...e, title, body, tags, steps };
-      })
-    : samples;
-  const privateExamples =
-    entries && tab !== 0
-      ? demo.filter(
-          (e) =>
-            journal.saved.includes(e.id) ||
-            journal.notes.some((n) => n.entry.id === e.id),
-        )
-      : [];
-  const all = [...journal.drafts, ...(entries ?? demo), ...privateExamples];
-  const featured = demo[1];
+  const [slide, setSlide] = useState(0);
+  const picks = editorial(t),
+    featured = picks[slide];
+  const legacy = journal.notes
+    .map((n) => n.entry)
+    .filter(
+      (e, i, arr) =>
+        e.id.startsWith('demo-') && arr.findIndex((o) => o.id === e.id) === i,
+    );
+  const all = [
+    ...journal.drafts,
+    ...(entries || []),
+    ...picks,
+    ...(tab === 2 ? legacy : []),
+  ];
   const platforms = Array.from(new Set(all.map((e) => e.platform))).sort();
   const visible = all.filter(
     (e) =>
@@ -204,7 +197,22 @@ export default function Atlas({
           ? journal.saved.includes(e.id)
           : journal.notes.some((n) => n.entry.id === e.id) ||
             e.id.startsWith('draft-'))) &&
-      [e.title, e.game, e.platform, e.tags, e.body, e.version]
+      [
+        e.title,
+        e.game,
+        e.platform,
+        e.tags,
+        e.body,
+        e.version,
+        e.credit,
+        e.art === 0
+          ? 'ポケモン ダイパ pokemon void glitch なぞのばしょ'
+          : e.art === 1
+            ? 'Mario parallel universes'
+            : e.art === 2
+              ? 'Zelda forest escape'
+              : '',
+      ]
         .join(' ')
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -272,115 +280,139 @@ export default function Atlas({
   ];
   return (
     <main className="atlas">
-      <div className="atlas-inner">
-        <div className="mast">
-          <h1>{t('Game Glitch Archive', 'ゲームのバグ・裏技図鑑')}</h1>
-          <button className="lang" onClick={() => setJp(!jp)}>
-            {jp ? 'EN' : '日本語'}
-          </button>
-        </div>
-        {tab === 0 && !query && !filter && (
-          <section className="feature">
-            <div
-              className="scene"
-              data-mode={glitch ? 'bug' : 'normal'}
-              role="img"
-              aria-label={
-                glitch
-                  ? t(
-                      'The train floats past the end of the track',
-                      '列車が線路を越えて空中を走る',
-                    )
-                  : t('Train stopped at the station', '終点で停車する列車')
-              }
-            >
-              <span className="scene-label">
-                {glitch ? 'GLITCH' : 'NORMAL'}
-              </span>
-              <span className="limit">{t('END OF TRACK', '線路の終点')}</span>
-              <span className="train" />
-              <span className="hud">
-                {glitch ? 'X +124   Y 000' : 'X 000   Y 000'}
-              </span>
+      <div className="folio">
+        {account || (
+          <header className="page-header">
+            <div className="page-header__title">
+              <a href="#" onClick={reset}>
+                GLITCH ATLAS
+              </a>
             </div>
-            <div className="explain">
-              <div className="eyebrow">
-                <span className="beacon" /> NIGHT TRANSIT　/　
-                {t('DEMO', '架空のゲーム')}
+          </header>
+        )}
+        <span className="descriptor">
+          {t('Game glitch archive', 'ゲームのバグ・裏技アーカイブ')}
+        </span>
+        <button className="lang" onClick={() => setJp(!jp)}>
+          {jp ? 'EN' : '日本語'}
+        </button>
+        <button disabled={!ready} className="hot" onClick={() => open(null)}>
+          ＋ {t('Field note', '発見をメモ')}
+        </button>
+      </div>
+      {tab === 0 && !query && !filter && (
+        <section
+          className={'cover issue' + slide}
+          aria-label={t('Featured glitches', '特集')}
+        >
+          <div className="spread">
+            <div className="lead" aria-live="polite">
+              <div className="slug">
+                <i /> {t('FEATURED GLITCH', '特集')}　/　0{slide + 1}　
+                <span>{featured.platform}</span>
               </div>
+              <h1 className={'word word' + slide}>
+                {['Void Glitch', 'Parallel', 'Forest Exit'][slide]}
+              </h1>
               <h2>{featured.title}</h2>
-              <p aria-live="polite">
-                {glitch
-                  ? featured.body
-                  : t(
-                      'With the map closed, the train stops at the last station. The track ends here.',
-                      'マップを開かずに乗っていると、列車は終点で停車する。ここから先に線路はない。',
-                    )}
-              </p>
-              <div
-                className="switcher"
-                role="group"
-                aria-label={t('Compare', '挙動を比較')}
-              >
-                <button aria-pressed={!glitch} onClick={() => setGlitch(false)}>
-                  {t('Normal', '通常時')}
-                </button>
-                <button aria-pressed={glitch} onClick={() => setGlitch(true)}>
-                  {t('Glitch', 'バグ発生時')}
+              <div className="credit">
+                {featured.game} <span className="slash"> / </span>{' '}
+                <span className="author">
+                  {featured.role} <b>{featured.credit}</b>
+                </span>
+              </div>
+              <div className="calls">
+                {featured.video && (
+                  <a
+                    className="watch"
+                    href={featured.video}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <svg width="13" height="14" viewBox="0 0 13 14">
+                      <path fill="currentColor" d="M1 0v14L13 7Z" />
+                    </svg>
+                    {t('YouTube', '映像を見る')}
+                  </a>
+                )}
+                <button className="how" onClick={() => open(featured)}>
+                  {t('Read record', '記録を読む')}　↗
                 </button>
               </div>
-              <button className="how" onClick={() => open(featured)}>
-                {t('View reproduction steps', '再現手順を見る')} <span>→</span>
+            </div>
+            <div aria-hidden className="print">
+              <div className="object" key={slide} />
+            </div>
+            <div className="pager">
+              <button
+                aria-label={t('Previous', '前の特集')}
+                onClick={() => setSlide((slide + 2) % 3)}
+              >
+                ←
+              </button>
+              <button
+                aria-label={t('Next', '次の特集')}
+                onClick={() => setSlide((slide + 1) % 3)}
+              >
+                →
               </button>
             </div>
-          </section>
-        )}
-        <div className="controls">
-          <label className="search">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <circle cx="8" cy="8" r="6" />
-              <path d="M13 13L19 19" />
-            </svg>
-            <input
-              aria-label="Search"
-              type="search"
-              placeholder={t(
-                'Search by game, glitch or tag…',
-                'ゲーム名・バグ・裏技で検索…',
-              )}
-              value={query}
-              onChange={(ev) => setQuery(ev.target.value)}
-            />
-          </label>
-          <select
-            aria-label="Platform"
-            value={filter}
-            onChange={(ev) => setFilter(ev.target.value)}
-          >
-            <option value="">{t('All platforms', '全機種')}</option>
-            {platforms.map((x) => (
-              <option key={x}>{x}</option>
+          </div>
+        </section>
+      )}
+      <div className="atlas-inner">
+        <div className="toolbar">
+          <nav>
+            {[
+              t('Glitches', '発見一覧'),
+              t('Saved', '保存済み'),
+              t('Journal', '検証ノート'),
+            ].map((s, i) => (
+              <button
+                key={i}
+                aria-pressed={tab === i}
+                onClick={() => setTab(i)}
+              >
+                {s}
+              </button>
             ))}
-          </select>
-          <button disabled={!ready} className="hot" onClick={() => open(null)}>
-            ＋ {t('Field note', '発見をメモ')}
-          </button>
+          </nav>
+          <div className="controls">
+            <label className="search">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="8" cy="8" r="6" />
+                <path d="M13 13L19 19" />
+              </svg>
+              <input
+                aria-label="Search"
+                type="search"
+                placeholder={t(
+                  'Search by game, glitch or tag…',
+                  'ゲーム名・バグ・裏技で検索…',
+                )}
+                value={query}
+                onChange={(ev) => setQuery(ev.target.value)}
+              />
+            </label>
+            <select
+              aria-label="Platform"
+              value={filter}
+              onChange={(ev) => setFilter(ev.target.value)}
+            >
+              <option value="">{t('All platforms', '全機種')}</option>
+              {platforms.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </div>
         </div>
-        {entries === null && (
-          <p className="notice">
-            {t(
-              'Preview · Fictional examples. Your notes stay on this device.',
-              'デモ表示 · 架空のサンプルです。記録はこの端末内に保存されます。',
-            )}
-          </p>
-        )}
         {err && (
           <p role="alert">
             {t(
@@ -389,20 +421,6 @@ export default function Atlas({
             )}
           </p>
         )}
-        <nav>
-          {[
-            t('All glitches', 'バグ一覧'),
-            t('Saved', '保存済み'),
-            t('My journal', '検証ノート'),
-          ].map((s, i) => (
-            <button key={i} aria-pressed={tab === i} onClick={() => setTab(i)}>
-              {s}
-            </button>
-          ))}
-          <small>
-            {visible.length} {t('entries', '件')}
-          </small>
-        </nav>
         {tab === 2 && (
           <div className="journal">
             {t('Private on this device', 'この端末だけの記録')} ·{' '}
@@ -412,67 +430,78 @@ export default function Atlas({
             </button>
           </div>
         )}
-        {visible.map((e) => {
-          const saved = journal.saved.includes(e.id),
-            n = journal.notes.find((x) => x.entry.id === e.id);
-          const mark = t(
-            saved ? 'Remove bookmark' : 'Bookmark',
-            saved ? '保存を解除' : '保存',
-          );
-          return (
-            <article key={e.id}>
-              <button className="record" onClick={() => open(e)}>
-                {isSample(e) ? (
-                  <span aria-hidden className={'shot shot' + e.id.slice(5)} />
-                ) : (
-                  <span className="serial">
-                    {isPublic(e) ? '#' + e.id.padStart(4, '0') : 'LOCAL'}
+        <div className="shelf">
+          {visible.map((e) => {
+            const saved = journal.saved.includes(e.id),
+              n = journal.notes.find((x) => x.entry.id === e.id);
+            const mark = t(
+              saved ? 'Remove bookmark' : 'Bookmark',
+              saved ? '保存を解除' : '保存',
+            );
+            return (
+              <article key={e.id}>
+                <button className="record" onClick={() => open(e)}>
+                  <span className={'poster issue' + (e.art ?? 3)}>
+                    <span className="index">
+                      {e.art !== undefined
+                        ? 'ATLAS　/　0' + (e.art + 1)
+                        : isPublic(e)
+                          ? '#' + e.id
+                          : 'LOCAL'}
+                    </span>
+                    {e.art !== undefined ? (
+                      <span className="object" />
+                    ) : (
+                      <span className="initials">{e.game.slice(0, 3)}</span>
+                    )}
+                    <span className="device">
+                      {e.platform} {e.version}
+                    </span>
                   </span>
-                )}
-                <span className="identity">
-                  <strong>{e.title}</strong>
-                  <span>
-                    {isSample(e) && entries !== null && 'DEMO · '}
-                    {e.game}
-                    {e.tags && '　/　' + e.tags}
+                  <span className="identity">
+                    <span>{e.game}</span>
+                    <strong>{e.title}</strong>
+                    <span>
+                      {e.role || t('Posted by', '投稿者')}　
+                      {e.credit || t('You', '自分')}
+                      {n ? '　·　' + results[Number(n.result)] : ''}
+                    </span>
                   </span>
-                </span>
-                <span className="platform">
-                  {e.platform}
-                  {e.version ? ' · ' + e.version : ''}
-                </span>
-                <span className={'tested ' + (n ? 'done' : '')}>
-                  {n
-                    ? results[Number(n.result)]
-                    : t('Untested by me', '未検証')}
-                </span>
-                <span className="arrow">↗</span>
-              </button>
-              <button
-                className="bookmark"
-                disabled={!ready}
-                aria-label={mark + ' ' + e.title}
-                aria-pressed={saved}
-                onClick={() =>
-                  change({
-                    ...journal,
-                    saved: saved
-                      ? journal.saved.filter((x) => x !== e.id)
-                      : [...journal.saved, e.id],
-                  })
-                }
-              >
-                <Bookmark on={saved} />
-              </button>
-            </article>
-          );
-        })}
+                </button>
+                <button
+                  className="bookmark"
+                  disabled={!ready}
+                  aria-label={mark + ' ' + e.title}
+                  aria-pressed={saved}
+                  onClick={() =>
+                    change({
+                      ...journal,
+                      saved: saved
+                        ? journal.saved.filter((x) => x !== e.id)
+                        : [...journal.saved, e.id],
+                    })
+                  }
+                >
+                  <Bookmark on={saved} />
+                </button>
+              </article>
+            );
+          })}
+        </div>
         {!visible.length && (
           <div className="empty">
             {t('No matching records.', '該当する記録がありません。')}{' '}
             <button onClick={reset}>{t('Show all', 'すべて表示')}</button>
           </div>
         )}
+        <p className="notice">
+          {t(
+            'Notes and test results are stored in this browser.',
+            'メモと検証結果はこのブラウザに保存されます。',
+          )}{' '}
+          {entries === null &&
+            t('Public database offline.', '公開データベース未接続。')}
+        </p>
       </div>
       <dialog
         ref={dialog}
@@ -491,7 +520,7 @@ export default function Atlas({
           </button>
           <div className="eyebrow">
             {active?.game || 'NEW DISCOVERY'}{' '}
-            {active && isSample(active) && ' / DEMO'}
+            {active?.id.startsWith('demo-') && ' / DEMO'}
           </div>
           <h2>{active?.title || t('New field note', '発見をメモ')}</h2>
           {active && (
@@ -500,10 +529,19 @@ export default function Atlas({
                 {active.platform} ·{' '}
                 {active.version || t('Version unknown', 'バージョン不明')}
               </p>
+              <p>
+                {active.role || t('Posted by', '投稿者')}　
+                <b>{active.credit || t('You', '自分')}</b>
+              </p>
+              {active.source && active.source !== active.video && (
+                <a target="_blank" rel="noreferrer" href={active.source}>
+                  {t('Original source', '出典を見る')} ↗
+                </a>
+              )}
               <p className="bodycopy">{active.body}</p>
               {!!active.steps?.length && (
                 <>
-                  <h3>{t('Reproduction steps', '再現手順')}</h3>
+                  <h3>{t('Conditions', '再現条件')}</h3>
                   <ol>
                     {active.steps.map((s, i) => (
                       <li key={i}>{s}</li>

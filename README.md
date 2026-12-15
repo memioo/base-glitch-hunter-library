@@ -4,7 +4,7 @@
 
 ## Try the Atlas
 
-Run `npm ci --legacy-peer-deps` and `npm run dev`, then open http://localhost:3000. The homepage uses labeled fictional examples if DATABASE_URL is absent or the archive cannot be read. A connected empty archive shows no public records. The Atlas interface supports Japanese and English.
+Run `npm ci --legacy-peer-deps` and `npm run dev`, then open http://localhost:3000. The homepage always includes three sourced editorial features. If DATABASE_URL is absent or unreachable, the app labels the database as offline. Public posts appear separately from the editorial features, with the uploader identified as a submitter. Videos link to the original host. The handheld, forest and orbital illustrations are original renders, not gameplay captures. The feature lettering uses outlined Oswald Bold. The Atlas interface supports Japanese and English.
 
 Search by game, title or tag, filter by platform and open a record. Save a bookmark or add a test with the platform, version, outcome and notes. Create a private discovery from the homepage. Export the journal as JSON before clearing your browser data. Local records are stored in this browser and origin only, without account sync or encryption.
 
