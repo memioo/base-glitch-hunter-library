@@ -16,6 +16,8 @@ async function archive(): Promise<Entry[] | null> {
       select: {
         id: true,
         author_address: true,
+        created_at: true,
+        _count: { select: { votes: true } },
         user: { select: { display_name: true } },
         title: true,
         game_name: true,
@@ -33,6 +35,8 @@ async function archive(): Promise<Entry[] | null> {
     });
     return rows.map((r) => ({
       id: String(r.id),
+      votes: r._count.votes,
+      posted: r.created_at.toISOString().slice(0, 10),
       credit:
         r.user?.display_name ||
         r.author_address.slice(0, 6) + '…' + r.author_address.slice(-4),

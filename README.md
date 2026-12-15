@@ -192,3 +192,7 @@ Built by **memida** ([@memioo](https://github.com/memioo)) — Base Japan Hackat
 ## License
 
 ISC
+
+### Cartridge studio
+
+From the homepage choose **Field note**. Pick a shell, add a title, game, platform and optional handle. Save to create a local record. Drag its cartridge horizontally, use arrow keys, or flip it over. The image export includes the label, handle, game and platform. Body text and test notes stay out of the PNG. Local IDs and barcodes are decorative identifiers, not onchain signatures. Editing a local record keeps its ID and previous tests. Public posts show real vote counts when the database is available. The Community tab appears when at least one public record is available.

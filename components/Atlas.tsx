@@ -1,9 +1,13 @@
 'use client';
 import { useState, useEffect, useRef, type FormEvent } from 'react';
 import './atlas.css';
+import { Cartridge, colors, tint } from './Cartridge';
 export type Entry = {
   id: string;
   title: string;
+  tint?: number;
+  votes?: number;
+  posted?: string;
   credit?: string;
   source?: string;
   art?: number;
@@ -248,6 +252,7 @@ export default function Atlas({
     try {
       localStorage.setItem(key, JSON.stringify(next));
       setErr(false);
+      return true;
     } catch {
       setErr(true);
     }
@@ -285,14 +290,17 @@ export default function Atlas({
     ...(tab === 2 ? legacy : []),
   ];
   const platforms = Array.from(new Set(all.map((e) => e.platform))).sort();
+  const [order, sortBy] = useState('latest');
   const visible = all.filter(
     (e) =>
       (!filter || filter === e.platform) &&
       (!tab ||
+        (tab === 3 && isPublic(e)) ||
         (tab === 1
           ? journal.saved.includes(e.id)
-          : journal.notes.some((n) => n.entry.id === e.id) ||
-            e.id.startsWith('draft-'))) &&
+          : tab === 2 &&
+            (journal.notes.some((n) => n.entry.id === e.id) ||
+              e.id.startsWith('draft-')))) &&
       [
         e.title,
         e.game,
@@ -313,7 +321,40 @@ export default function Atlas({
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
+  if (tab === 3 && order === 'votes')
+    visible.sort((a, b) => (b.votes || 0) - (a.votes || 0));
+  const [preview, setPreview] = useState<Entry>({
+    id: '',
+    title: '',
+    game: '',
+    platform: '',
+    version: '',
+    tags: '',
+    body: '',
+  });
+  const [checking, setChecking] = useState(false);
+  const [savedMessage, notify] = useState('');
+  const editing = !active && journal.drafts.some((d) => d.id === preview.id);
+  function startCheck() {
+    setChecking(true);
+    notify('');
+    dialog.current?.querySelector('.facts')?.scrollTo(0, 0);
+  }
   function open(e: Entry | null) {
+    notify('');
+    setChecking(false);
+    if (!e)
+      setPreview({
+        id: 'draft-' + crypto.randomUUID(),
+        title: '',
+        game: '',
+        platform: '',
+        version: '',
+        tags: '',
+        body: '',
+        tint: 0,
+      });
+
     setActive(e);
     dialog.current?.showModal();
     dialog.current?.scrollTo(0, 0);
@@ -338,13 +379,24 @@ export default function Atlas({
         result: v('result'),
         comment: v('comment'),
       };
-      change({ ...journal, notes: [note, ...journal.notes] });
+      notify(
+        change({ ...journal, notes: [note, ...journal.notes] })
+          ? t(
+              'Test saved in this browser',
+              '検証結果をこのブラウザに保存しました',
+            )
+          : '',
+      );
       el.reset();
+      dialog.current?.querySelector('.facts')?.scrollTo(0, 0);
       dialog.current?.scrollTo(0, 0);
     } else {
       if (!v('title') || !v('game') || !v('device')) return;
       const draft = {
-        id: 'draft-' + crypto.randomUUID(),
+        id: preview.id,
+        tint: preview.tint,
+        credit: v('credit'),
+        role: t('Recorded by', '記録者'),
         title: v('title'),
         game: v('game'),
         platform: v('device'),
@@ -352,7 +404,18 @@ export default function Atlas({
         version: v('version'),
         tags: '',
       };
-      change({ ...journal, drafts: [draft, ...journal.drafts] });
+      notify(
+        change({
+          ...journal,
+          drafts: [draft, ...journal.drafts.filter((d) => d.id !== draft.id)],
+        })
+          ? t(
+              'Cartridge saved in this browser',
+              'カートリッジをこのブラウザに保存しました',
+            )
+          : '',
+      );
+      dialog.current?.scrollTo(0, 0);
       reset();
       setActive(draft);
     }
@@ -475,6 +538,7 @@ export default function Atlas({
               t('Glitches', '発見一覧'),
               t('Saved', '保存済み'),
               t('Journal', '検証ノート'),
+              ...(entries?.length ? [t('Community', 'みんなの投稿')] : []),
             ].map((s, i) => (
               <button
                 key={i}
@@ -482,6 +546,20 @@ export default function Atlas({
                 onClick={() => setTab(i)}
               >
                 {s}
+                <sup aria-hidden>
+                  {
+                    [
+                      all.length,
+                      all.filter((e) => journal.saved.includes(e.id)).length,
+                      all.filter(
+                        (e) =>
+                          e.id.startsWith('draft-') ||
+                          journal.notes.some((n) => n.entry.id === e.id),
+                      ).length,
+                      entries?.length,
+                    ][i]
+                  }
+                </sup>
               </button>
             ))}
           </nav>
@@ -529,6 +607,19 @@ export default function Atlas({
             )}
           </p>
         )}
+        {tab === 3 && (
+          <div className="journal">
+            {t('Public posts', '公開投稿')} · {visible.length}
+            <button
+              onClick={() => sortBy(order === 'votes' ? 'latest' : 'votes')}
+            >
+              {order === 'votes'
+                ? t('Most votes', '得票順')
+                : t('Latest', '新着順')}{' '}
+              ⇅
+            </button>
+          </div>
+        )}
         {tab === 2 && (
           <div className="journal">
             {t('Private on this device', 'この端末だけの記録')} ·{' '}
@@ -549,7 +640,10 @@ export default function Atlas({
             return (
               <article key={e.id}>
                 <button className="record" onClick={() => open(e)}>
-                  <span className={'poster issue' + (e.art ?? 3)}>
+                  <span
+                    className={'poster issue' + (e.art ?? 3)}
+                    style={{ backgroundColor: tint(e)[0] }}
+                  >
                     <span className="index">
                       {e.art !== undefined
                         ? 'ATLAS　/　0' + (e.art + 1)
@@ -560,7 +654,7 @@ export default function Atlas({
                     {e.art !== undefined ? (
                       <span className="object" />
                     ) : (
-                      <span className="initials">{e.game.slice(0, 3)}</span>
+                      <Cartridge entry={e} jp={jp} small />
                     )}
                     <span className="device">
                       {e.platform} {e.version}
@@ -576,6 +670,11 @@ export default function Atlas({
                   {e.art !== undefined
                     ? credit(e)
                     : e.credit || t('You', '自分')}
+                  {e.votes !== undefined && (
+                    <span>
+                      　↑ {e.votes}　{e.posted}
+                    </span>
+                  )}
                   {n ? '　·　' + results[Number(n.result)] : ''}
                 </div>
                 <button
@@ -685,12 +784,13 @@ export default function Atlas({
       </dialog>
       <dialog
         ref={dialog}
+        className="reader"
         aria-label={t('Field journal', '検証ノート')}
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
         }}
       >
-        <section key={active?.id || 'new'}>
+        <section key={active?.id || preview.id}>
           <button
             className="close"
             aria-label="Close"
@@ -698,193 +798,360 @@ export default function Atlas({
           >
             ×
           </button>
-          {active?.art !== undefined && (
-            <div className={'specimen issue' + active.art}>
-              <div className="object" />
-              <span>GA—0{active.art + 1}</span>
+          <Cartridge
+            entry={active ?? preview}
+            jp={jp}
+            key={'cartridge-' + (active?.id || 'preview')}
+          />
+          <div className="facts" key={'facts-' + (active?.id || 'draft')}>
+            {err && (
+              <p role="alert">
+                {t(
+                  'Storage unavailable. Export your journal before leaving.',
+                  '保存できません。閉じる前に検証ノートを書き出してください。',
+                )}
+              </p>
+            )}
+            {savedMessage && (
+              <div role="status" className="saved-message">
+                ✓　{savedMessage}
+              </div>
+            )}
+            <div className="eyebrow">
+              {active?.game || 'NEW DISCOVERY'}{' '}
+              {active?.id.startsWith('demo-') && ' / DEMO'}
             </div>
-          )}
-          <div className="eyebrow">
-            {active?.game || 'NEW DISCOVERY'}{' '}
-            {active?.id.startsWith('demo-') && ' / DEMO'}
-          </div>
-          <h2>{active?.title || t('New field note', '発見をメモ')}</h2>
-          {active && (
-            <>
-              <p>
-                {active.platform} ·{' '}
-                {active.version || t('Version unknown', 'バージョン不明')}
-              </p>
-              <p>
-                {active.role || t('Posted by', '投稿者')}　
-                <b>{active.credit || t('You', '自分')}</b>
-              </p>
-              {active.source && active.source !== active.video && (
-                <a target="_blank" rel="noreferrer" href={active.source}>
-                  {t('Original source', '出典を見る')} ↗
-                </a>
-              )}
-              <p className="bodycopy">{active.body}</p>
-              {!!active.steps?.length && (
-                <>
-                  <h3>{t('Conditions', '再現条件')}</h3>
-                  <ol>
-                    {active.steps.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ol>
-                </>
-              )}
-              {safe(active.video) && (
-                <a href={safe(active.video)} target="_blank" rel="noreferrer">
-                  {t('Watch evidence', '動画を見る')} ↗
-                </a>
-              )}
-              {isPublic(active) && (
-                <p>
-                  <a href={'/glitch/' + active.id}>
-                    {t(
-                      'Full record · Vote & stamp on Base',
-                      '詳細・投票・Base刻印',
-                    )}{' '}
-                    →
-                  </a>
-                </p>
-              )}
-              {active.tx && /^0x[0-9a-f]{64}$/i.test(active.tx) && (
-                <a
-                  href={'https://basescan.org/tx/' + active.tx}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  BaseScan ↗
-                </a>
-              )}
-              {notes.map((n, i) => (
-                <div className="note" key={n.when}>
-                  <b>{results[Number(n.result)]}</b> · {n.device} / {n.version}
-                  <small>{new Date(n.when).toLocaleString()}</small>
-                  <div>{n.comment}</div>
+            <h2>
+              {active?.title ||
+                (editing
+                  ? t('Edit record', '記録を編集')
+                  : t('New field note', '発見をメモ'))}
+            </h2>
+            {active && (
+              <>
+                <div className="metadata">
+                  <span>
+                    {active.platform} {active.version}
+                  </span>
+                  {active.role || t('Posted by', '投稿者')}{' '}
+                  {active.art !== undefined ? (
+                    credit(active)
+                  ) : (
+                    <b>{active.credit || t('You', '自分')}</b>
+                  )}
+                </div>
+                {active.votes !== undefined && (
+                  <p>
+                    ↑ {active.votes} {t('votes', '票')}　{active.posted}
+                  </p>
+                )}
+                <div className="subnav">
                   <button
+                    aria-pressed={!checking}
                     onClick={() => {
-                      if (
-                        confirm(
-                          t(
-                            'Delete this test?',
-                            'この検証記録を削除しますか？',
-                          ),
-                        )
-                      )
-                        change({
-                          ...journal,
-                          notes: journal.notes.filter((x) => x !== notes[i]),
-                        });
+                      setChecking(false);
+                      notify('');
                     }}
                   >
-                    {t('Delete', '削除')}
+                    {t('Record', '記録')}
+                  </button>
+                  <button
+                    className="test-tab"
+                    aria-pressed={checking}
+                    onClick={() => {
+                      startCheck();
+                    }}
+                  >
+                    {t('Test', '検証する')}　{notes.length}
+                  </button>
+                  <button
+                    aria-label={t('Bookmark', '保存')}
+                    aria-pressed={journal.saved.includes(active.id)}
+                    onClick={() =>
+                      change({
+                        ...journal,
+                        saved: journal.saved.includes(active.id)
+                          ? journal.saved.filter((id) => id !== active.id)
+                          : [...journal.saved, active.id],
+                      })
+                    }
+                  >
+                    <Bookmark on={journal.saved.includes(active.id)} />
                   </button>
                 </div>
-              ))}
-              <h3>{t('Log a test', '検証を記録')}</h3>
-            </>
-          )}
-          <form onSubmit={submit}>
-            {!active && (
-              <>
-                <label>
-                  {t('Game', 'ゲーム名')}
-                  <input name="game" required pattern=".*\S.*" />
-                </label>
-                <label>
-                  {t('Discovery', '現象名')}
-                  <input name="title" required pattern=".*\S.*" />
-                </label>
+                <div hidden={checking}>
+                  {active.source && active.source !== active.video && (
+                    <a target="_blank" rel="noreferrer" href={active.source}>
+                      {t('Original source', '出典を見る')} ↗
+                    </a>
+                  )}
+                  <p className="bodycopy">{active.body}</p>
+                  {!!active.steps?.length && (
+                    <>
+                      <h3>{t('Conditions', '再現条件')}</h3>
+                      <ol>
+                        {active.steps.map((s, i) => (
+                          <li key={i}>{s}</li>
+                        ))}
+                      </ol>
+                    </>
+                  )}
+                  {safe(active.video) && (
+                    <a
+                      href={safe(active.video)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t('Watch evidence', '動画を見る')} ↗
+                    </a>
+                  )}
+                  {isPublic(active) && (
+                    <p>
+                      <a href={'/glitch/' + active.id}>
+                        {t(
+                          'Full record · Vote & stamp on Base',
+                          '詳細・投票・Base刻印',
+                        )}{' '}
+                        →
+                      </a>
+                    </p>
+                  )}
+                  {active.tx && /^0x[0-9a-f]{64}$/i.test(active.tx) && (
+                    <a
+                      href={'https://basescan.org/tx/' + active.tx}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      BaseScan ↗
+                    </a>
+                  )}
+                  {active.id.startsWith('draft-') && !active.body && (
+                    <p>{t('No steps recorded.', '手順は未記入です。')}</p>
+                  )}
+                  <button
+                    className="log-now"
+                    onClick={() => {
+                      startCheck();
+                    }}
+                  >
+                    {t('Log a reproduction attempt', '再現結果を記録する')}　→
+                  </button>
+                </div>
+                <div hidden={!checking}>
+                  {notes.map((n, i) => (
+                    <div className="note" key={n.when}>
+                      <b>{results[Number(n.result)]}</b> · {n.device} /{' '}
+                      {n.version}
+                      <small>{new Date(n.when).toLocaleString()}</small>
+                      <div>{n.comment}</div>
+                      <button
+                        onClick={() => {
+                          if (
+                            confirm(
+                              t(
+                                'Delete this test?',
+                                'この検証記録を削除しますか？',
+                              ),
+                            )
+                          )
+                            change({
+                              ...journal,
+                              notes: journal.notes.filter(
+                                (x) => x !== notes[i],
+                              ),
+                            });
+                        }}
+                      >
+                        {t('Delete', '削除')}
+                      </button>
+                    </div>
+                  ))}
+                  <h3>{t('Log a test', '検証を記録')}</h3>
+                </div>
               </>
             )}
-            <div className="pair">
-              <label>
-                {t('Platform', '機種')}
-                <input
-                  name="device"
-                  required
-                  pattern=".*\S.*"
-                  defaultValue={active?.platform}
-                />
-              </label>
-              <label>
-                {t('Version', 'バージョン')}
-                <input
-                  name="version"
-                  required={!!active}
-                  pattern=".*\S.*"
-                  defaultValue={active?.version}
-                  placeholder="1.0.0"
-                />
-              </label>
-            </div>
-            {active && (
-              <label>
-                {t('Result', '結果')}
-                <select name="result" defaultValue="" required>
-                  <option disabled value="">
-                    {t('Select result', '選択してください')}
-                  </option>
-                  {results.map((r, i) => (
-                    <option key={i} value={i}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label>
-              {t('Steps, timing or evidence URL', '手順・タイミング・証拠URL')}
-              <textarea name="comment" rows={3} />
-            </label>
-            <button className="hot">
-              {t('Save on this device', 'この端末に保存')}
-            </button>
-            {err && (
-              <span role="alert">
-                {t(
-                  'Save failed. Export from My journal.',
-                  '保存失敗。検証ノートから書き出してください。',
-                )}
-              </span>
-            )}
-          </form>
-          {active?.id.startsWith('draft-') && (
-            <div className="journal">
-              {!standalone && entries !== null && (
-                <a href="/submit">
-                  {t('Open public submission', '公開投稿フォームを開く')} →
-                </a>
+            <form
+              hidden={!!active && !checking}
+              onSubmit={submit}
+              onInput={(ev) => {
+                if (active) return;
+                const d = new FormData(ev.currentTarget);
+                const get = (s: string) => String(d.get(s) || '').trim();
+                setPreview({
+                  ...preview,
+                  title: get('title'),
+                  platform: get('device'),
+                  credit: get('credit'),
+                  version: get('version'),
+                  game: get('game'),
+                });
+              }}
+            >
+              {!active && (
+                <>
+                  <div className="swatches">
+                    {colors.map(([paper, color], i) => (
+                      <button
+                        type="button"
+                        key={color}
+                        aria-label={t('Color ', '配色 ') + (i + 1)}
+                        aria-pressed={preview.tint === i}
+                        style={{
+                          background:
+                            'linear-gradient(135deg,' +
+                            paper +
+                            ' 50%,' +
+                            color +
+                            ' 50%)',
+                        }}
+                        onClick={() => setPreview({ ...preview, tint: i })}
+                      />
+                    ))}
+                  </div>
+                  <label>
+                    {t('Game', 'ゲーム名')}
+                    <input
+                      name="game"
+                      defaultValue={preview.game}
+                      required
+                      pattern=".*\S.*"
+                    />
+                  </label>
+                  <label>
+                    {t('Discovery', '現象名')}
+                    <input
+                      maxLength={90}
+                      name="title"
+                      defaultValue={preview.title}
+                      required
+                      pattern=".*\S.*"
+                    />
+                  </label>
+                  <label>
+                    {t('Credit (optional)', '記録者名（任意）')}
+                    <input
+                      maxLength={36}
+                      name="credit"
+                      defaultValue={preview.credit}
+                      placeholder={t('Your handle', 'ハンドルネーム')}
+                    />
+                  </label>
+                </>
               )}
-              <button
-                onClick={() => {
-                  if (
-                    confirm(
-                      t(
-                        'Delete note and associated tests?',
-                        'メモと関連する検証記録を削除しますか？',
-                      ),
-                    )
-                  ) {
-                    change({
-                      drafts: journal.drafts.filter((x) => x !== active),
-                      notes: journal.notes.filter(
-                        (x) => x.entry.id !== active.id,
-                      ),
-                      saved: journal.saved.filter((x) => x !== active.id),
-                    });
-                    dialog.current?.close();
-                  }
-                }}
-              >
-                {t('Delete note', 'メモ削除')}
+              <div className="pair">
+                <label>
+                  {t('Platform', '機種')}
+                  <input
+                    name="device"
+                    required
+                    pattern=".*\S.*"
+                    defaultValue={active?.platform ?? preview.platform}
+                  />
+                </label>
+                <label>
+                  {t('Version', 'バージョン')}
+                  <input
+                    name="version"
+                    required={!!active}
+                    pattern=".*\S.*"
+                    defaultValue={active?.version ?? preview.version}
+                    placeholder="1.0.0"
+                  />
+                </label>
+              </div>
+              {active && (
+                <label>
+                  {t('Result', '結果')}
+                  <select name="result" defaultValue="" required>
+                    <option disabled value="">
+                      {t('Select result', '選択してください')}
+                    </option>
+                    {results.map((r, i) => (
+                      <option key={i} value={i}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label>
+                {t(
+                  'Steps, timing or evidence URL',
+                  '手順・タイミング・証拠URL',
+                )}
+                <textarea
+                  name="comment"
+                  defaultValue={active ? '' : preview.body}
+                  rows={3}
+                />
+              </label>
+              <button className="hot">
+                {active
+                  ? t('Save test', '検証結果を保存')
+                  : editing
+                    ? t('Save changes', '変更を保存')
+                    : t('Create a cartridge', 'カートリッジを作る')}
               </button>
-            </div>
-          )}
+              <small>
+                {t(
+                  'Private to this browser. Image exports include your credit but omit notes.',
+                  'このブラウザ内に保存。画像には記録者名が入り、メモは含まれません。',
+                )}
+              </small>
+              {err && (
+                <span role="alert">
+                  {t(
+                    'Save failed. Export from My journal.',
+                    '保存失敗。検証ノートから書き出してください。',
+                  )}
+                </span>
+              )}
+            </form>
+            {active?.id.startsWith('draft-') && (
+              <div className="journal">
+                <button
+                  className="edit-draft"
+                  onClick={() => {
+                    setPreview(active);
+                    notify('');
+                    setActive(null);
+                    setChecking(false);
+                    dialog.current?.scrollTo(0, 0);
+                  }}
+                >
+                  {t('Edit label & note', 'ラベル・メモを編集')}
+                </button>
+                {!standalone && entries !== null && (
+                  <a href="/submit">
+                    {t('Open public submission', '公開投稿フォームを開く')} →
+                  </a>
+                )}
+                <button
+                  onClick={() => {
+                    if (
+                      confirm(
+                        t(
+                          'Delete note and associated tests?',
+                          'メモと関連する検証記録を削除しますか？',
+                        ),
+                      )
+                    ) {
+                      change({
+                        drafts: journal.drafts.filter((x) => x !== active),
+                        notes: journal.notes.filter(
+                          (x) => x.entry.id !== active.id,
+                        ),
+                        saved: journal.saved.filter((x) => x !== active.id),
+                      });
+                      dialog.current?.close();
+                    }
+                  }}
+                >
+                  {t('Delete note', 'メモ削除')}
+                </button>
+              </div>
+            )}
+          </div>
         </section>
       </dialog>
     </main>
