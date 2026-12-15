@@ -7,6 +7,7 @@ import { Evidence, Community } from './Evidence';
 import { Passport, Review, type Wallet } from './Discovery';
 import type { Report } from '../lib/discovery';
 export type Entry = {
+  net?: string | null;
   finish?: number;
   reports?: Report[];
   verified?: string;
@@ -1241,7 +1242,16 @@ export default function Atlas({
                       {t('Watch evidence', '動画を見る')} ↗
                     </a>
                   )}
-                  {isPublic(active) && (
+                  {isPublic(active) && active.net && (
+                    <button className="hot" onClick={() => setProof(true)}>
+                      {t(
+                        'Solana receipt & reviews',
+                        'Solanaの刻印・検証を見る',
+                      )}{' '}
+                      ↗
+                    </button>
+                  )}
+                  {isPublic(active) && !active.net && (
                     <p>
                       <a href={'/glitch/' + active.id}>
                         {t(

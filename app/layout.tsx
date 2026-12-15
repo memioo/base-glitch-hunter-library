@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     default: 'Glitch Atlas',
     template: '%s | Glitch Atlas',
   },
-  description: 'Post, vote, and stamp legendary game glitches with a hash proof on Base mainnet.',
+  description: 'Discover, document and verify game glitches on Solana.',
   icons: {
     icon: [{ url: '/icon.png', type: 'image/png' }],
     apple: [{ url: '/icon.png', type: 'image/png' }],
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'Glitch Atlas',
-    description: 'Post, vote, and stamp legendary game glitches with a hash proof on Base mainnet.',
+    description: 'Discover, document and verify game glitches on Solana.',
     url: appUrl,
     siteName: 'Glitch Atlas',
     images: [
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Glitch Atlas',
-    description: 'Post, vote, and stamp legendary game glitches with a hash proof on Base mainnet.',
+    description: 'Discover, document and verify game glitches on Solana.',
     images: [`${appUrl}/og.png`],
   },
   verification: {

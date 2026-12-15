@@ -1,585 +1,362 @@
 'use client';
-
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAccount, useWriteContract, useWaitForTransactionReceipt, useSwitchChain, useChainId } from 'wagmi';
-import { keccak256, toBytes, decodeEventLog } from 'viem';
-import { base } from 'wagmi/chains';
-import Header from '@/components/Header';
-import DifficultyRating from '@/components/DifficultyRating';
-import ReproductionStepsEditor, { type ReproductionStep } from '@/components/ReproductionStepsEditor';
-import { getAllCategories, type SpeedrunCategory } from '@/components/SpeedrunCategoryBadge';
-import { glitchRegistryABI, GLITCH_REGISTRY_ADDRESS } from '@/lib/contracts';
-
-export default function SubmitClient() {
-  const router = useRouter();
-  const saving=React.useRef('');
-  const pending=React.useRef<{metadata:Record<string,unknown>,author:string,contentHash:string}|null>(null);
-  const [clip,chooseClip]=useState<File|null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [tagsValue, setTagsValue] = useState('');
-  const [difficulty, setDifficulty] = useState(3);
-  const [reproductionSteps, setReproductionSteps] = useState<ReproductionStep[]>([]);
-  const [speedrunCategory, setSpeedrunCategory] = useState<SpeedrunCategory>('ANY_PERCENT');
-
-  const { address, isConnected } = useAccount();
-  const { writeContract, data: hash, isPending, error: writeError, reset: resetWrite } = useWriteContract();
-  const chainId = useChainId();
-  const { switchChain } = useSwitchChain();
-
-  const tagSuggestions = [
-    'outofbounds',
-    'softlock',
-    'sequencebreak',
-    'wallclip',
-    'speedrun',
-    'skip',
-    'duplication',
-    'collision',
-    'physics',
-    'ui',
-  ];
-  const requiredFields = new Set(['title', 'game', 'description']);
-
-  const parseTags = (value: string) =>
-    value
-      .split(',')
-      .map((tag) => tag.trim())
-      .filter(Boolean);
-
-  const validateField = (name: string, value: string) => {
-    const trimmed = value.trim();
-    if (requiredFields.has(name) && !trimmed) {
-      return 'This field is required.';
-    }
-    if (name === 'video' && trimmed) {
-      try {
-        const url = new URL(trimmed);
-        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-          return 'Enter a valid URL (https://...)';
-        }
-      } catch {
-        return 'Enter a valid URL (https://...)';
-      }
-    }
-    return '';
-  };
-
-  const handleTagsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setTagsValue(e.currentTarget.value);
-    handleFieldChange(e);
-  };
-
-  const handleFieldBlur = (
-    e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value } = e.currentTarget;
-    setTouched((prev) => ({ ...prev, [name]: true }));
-    setFieldErrors((prev) => ({ ...prev, [name]: validateField(name, value) }));
-  };
-
-  const handleFieldChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value } = e.currentTarget;
-    if (!touched[name]) return;
-    setFieldErrors((prev) => ({ ...prev, [name]: validateField(name, value) }));
-  };
-
-  const handleTagSuggestionClick = (tag: string) => {
-    const currentTags = parseTags(tagsValue);
-    const lowerTag = tag.toLowerCase();
-    const nextTags = currentTags.filter(
-      (current) => current.toLowerCase() !== lowerTag
-    );
-    const isSelected = nextTags.length !== currentTags.length;
-    const nextValue = (isSelected ? nextTags : [...currentTags, tag]).join(', ');
-    setTagsValue(nextValue);
-    setTouched((prev) => ({ ...prev, tags: true }));
-    setFieldErrors((prev) => ({ ...prev, tags: validateField('tags', nextValue) }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError(null);
-
-    const formData = new FormData(e.currentTarget);
-    const metadata = {
-      title: String(formData.get('title') || ''),
-      game_name: String(formData.get('game') || ''),
-      platform: String(formData.get('platform') || ''),
-      video_url: String(formData.get('video') || ''),
-      description: String(formData.get('description') || ''),
-      tags: String(formData.get('tags') || ''),
-      speedrun_category: String(formData.get('speedrunCategory') || 'ANY_PERCENT'),
-      difficulty: parseInt(String(formData.get('difficulty') || '3'), 10),
-      estimated_time_save: String(formData.get('estimatedTimeSave') || ''),
-      game_version: String(formData.get('gameVersion') || ''),
-    };
-
-    const nextErrors: Record<string, string> = {};
-    for (const [key, value] of Object.entries({
-      title: metadata.title,
-      game: metadata.game_name,
-      video: metadata.video_url,
-      description: metadata.description,
-      tags: metadata.tags,
-    })) {
-      const message = validateField(key, value);
-      if (message) {
-        nextErrors[key] = message;
-      }
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setFieldErrors((prev) => ({ ...prev, ...nextErrors }));
-      setTouched((prev) => ({
-        ...prev,
-        title: true,
-        game: true,
-        description: true,
-        video: prev.video ?? Boolean(metadata.video_url.trim()),
-        tags: prev.tags ?? Boolean(metadata.tags.trim()),
-      }));
-      return;
-    }
-
-    if(clip&&clip.size>128*1024*1024){setError('Select a file up to 128 MB.');return}
-    if (!isConnected || !address) {
-      setError('Connect your wallet first.');
-      return;
-    }
-
-    if (!GLITCH_REGISTRY_ADDRESS) {
-      setError('Contract address is missing.');
-      return;
-    }
-
-    if (chainId !== base.id) {
-      try {
-        await switchChain({ chainId: base.id });
-      } catch (error) {
-        console.error('Network switch error:', error);
-        setError('Please switch your wallet to Base mainnet.');
-        return;
-      }
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      if(clip && clip.size>128*1024*1024)throw Error('File too large');
-      const fileSha256=clip?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await clip.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join(''):null;
-      const snapshot={...metadata,fileSha256,reproduction_steps:reproductionSteps.filter(s=>s.instruction.trim())}
-      const metadataString = JSON.stringify(snapshot);
-      const contentHash = keccak256(toBytes(metadataString));
-
-      pending.current={metadata:snapshot,author:address,contentHash};
-      writeContract({
-        address: GLITCH_REGISTRY_ADDRESS,
-        abi: glitchRegistryABI,
-        functionName: 'submitGlitch',
-        args: [contentHash],
-      });
-    } catch (error) {
-      console.error('Submit error:', error);
-      setError('Submit failed. Try again.');
-      setIsSubmitting(false);
-    }
-  };
-
-  const { isLoading: isConfirming, isSuccess: isConfirmed, isError: isConfirmError, error: confirmError, data: receipt } = useWaitForTransactionReceipt({
-    hash,
+import { useEffect, useState } from 'react';
+import { useSol } from '../../components/SolWallet';
+import {
+  cluster,
+  explorer,
+  payload,
+  sha,
+  memo,
+  type RecordInput,
+} from '../../lib/solana';
+import { Cartridge } from '../../components/Cartridge';
+import '../../components/atlas.css';
+import '../../components/sol.css';
+type Pending = { signature: string; record: RecordInput };
+const key = 'atlas.sol.pending.' + cluster;
+export default function SubmitClient({
+  preview = false,
+  back,
+}: {
+  preview?: boolean;
+  back?: () => void;
+}) {
+  const w = useSol();
+  const [r, set] = useState({
+    title: '',
+    game: '',
+    platform: '',
+    version: '',
+    video: '',
+    body: '',
+    steps: '',
   });
-
-  React.useEffect(() => {
-    if (isConfirmError && confirmError) {
-      console.error('Transaction confirmation error:', confirmError);
-      setError('Transaction confirmation failed. Check your wallet.');
-      setIsSubmitting(false);
-    }
-  }, [isConfirmError, confirmError]);
-
-  React.useEffect(() => {
-    if (isConfirmed && hash && receipt) {
-      const saveToDatabase = async () => {
-        try {
-          if(saving.current===hash||!pending.current)return;
-          saving.current=hash;
-          let onchainGlitchId = -1;
-
-          for (const log of receipt.logs) {
-            if(log.address.toLowerCase()!==GLITCH_REGISTRY_ADDRESS?.toLowerCase())continue;
-            try {
-              const decoded = decodeEventLog({
-                abi: glitchRegistryABI,
-                data: log.data,
-                topics: log.topics,
-              });
-
-              if (decoded.eventName === 'GlitchSubmitted' && decoded.args) {
-                const args = decoded.args as unknown as { glitchId: bigint;author:string;contentHash:string };
-                if(args.author.toLowerCase()!==pending.current.author.toLowerCase()||args.contentHash!==pending.current.contentHash)continue;
-                onchainGlitchId = Number(args.glitchId);
-                break;
-              }
-            } catch {
-              // Not our event, continue
-            }
-          }
-
-          if(onchainGlitchId<0)throw Error('Missing matching submission event');
-          const {metadata,contentHash,author}=pending.current;
-          const response = await fetch('/api/glitches', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              ...metadata,
-              author_address: author,
-              onchain_glitch_id: onchainGlitchId,
-              content_hash: contentHash,
-
-            }),
-          });
-
-          if (!response.ok) {
-            throw new Error('Failed to save to database');
-          }
-
-          const savedGlitch = await response.json();
-          pending.current=null;
-          router.push(`/glitch/${savedGlitch.id}`);
-        } catch (error) {
-          console.error('Database save error:', error);
-          setError('Onchain submit succeeded, but saving failed.');
-          setIsSubmitting(false);
+  const [clip, file] = useState<File>(),
+    [busy, lock] = useState(false),
+    [status, say] = useState(''),
+    [pending, keep] = useState<Pending>(),
+    [hash, show] = useState(''),
+    [record, save] = useState<RecordInput>();
+  useEffect(() => {
+    if (!preview)
+      try {
+        const p = JSON.parse(localStorage.getItem(key) || 'null');
+        if (p?.signature) {
+          keep(p);
+          save(p.record);
+          void sha(payload(p.record)).then(show);
         }
-      };
-
-      saveToDatabase();
-    }
-  }, [isConfirmed, hash, address, router, receipt, reproductionSteps]);
-
-  React.useEffect(() => {
-    if (isPending || isConfirming) {
-      setIsSubmitting(true);
-    }
-  }, [isPending, isConfirming]);
-
-  React.useEffect(() => {
-    if (writeError) {
-      console.error('Write contract error:', writeError);
-      const errorMessage = writeError.message || 'Transaction failed';
-      if (errorMessage.includes('User rejected') || errorMessage.includes('user rejected')) {
-        setError('Transaction canceled.');
-      } else if (errorMessage.includes('insufficient funds')) {
-        setError('Not enough gas.');
-      } else {
-        setError(`Transaction failed: ${errorMessage.slice(0, 100)}`);
+      } catch {}
+  }, [preview]);
+  async function confirm(p: Pending) {
+    say('Solana の確定を待っています。再送信は不要です。');
+    for (let i = 0; i < 16; i++) {
+      const res = await fetch('/api/solana', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(p),
+      });
+      if (res.status === 202) {
+        await new Promise((done) => setTimeout(done, 3000));
+        continue;
       }
-      setIsSubmitting(false);
-      resetWrite();
+      if (!res.ok) throw Error();
+      const { id } = await res.json();
+      if (!id) throw Error();
+      try {
+        localStorage.removeItem(key);
+      } catch {}
+      location.assign('/?proof=' + id);
+      return;
     }
-  }, [writeError, resetWrite]);
-
-  const titleError = touched.title ? fieldErrors.title : '';
-  const gameError = touched.game ? fieldErrors.game : '';
-  const videoError = touched.video ? fieldErrors.video : '';
-  const descriptionError = touched.description ? fieldErrors.description : '';
-  const tagsError = touched.tags ? fieldErrors.tags : '';
-  const selectedTags = new Set(
-    parseTags(tagsValue).map((tag) => tag.toLowerCase())
-  );
-
+    throw Error();
+  }
+  const fields = [
+    ['game', 'ゲーム名', 'Orbit Runner'],
+    ['title', '発見の名前', 'Phase Shift'],
+    ['platform', '機種', 'PC'],
+    ['version', 'バージョン', '1.0'],
+    ['body', '起きた現象', '何が起きた？'],
+    ['steps', '再現手順', '1行につき1ステップ'],
+    ['video', '証拠映像のURL', 'https://…'],
+  ] as const;
+  const card = record || r;
   return (
-    <div className="page">
-      <Header actionText="Back" actionHref="/" />
-      <main className="page-main">
-        <h2 className="page-title">Submit a Glitch</h2>
-        <p className="page-subtitle">
-          Publish a record on Base, then stamp it on the detail page to open signed reviews. Both transactions may incur fees.
-        </p>
-        <form className="glitch-form" onSubmit={handleSubmit}>
-          <div className="glitch-form__field">
-            <label htmlFor="title">
-              Title
-              <span className="glitch-form__required"> *Required</span>
-            </label>
-            <p className="glitch-form__hint" id="title-hint">
-              Keep it short. Include the trigger.
-            </p>
-            <input
-              type="text"
-              id="title"
-              name="title"
-              placeholder="e.g. Rolling into a wall makes you fall through"
-              aria-describedby={`title-hint${titleError ? ' title-error' : ''}`}
-              aria-invalid={Boolean(titleError)}
-              onBlur={handleFieldBlur}
-              onChange={handleFieldChange}
-              required
-            />
-            {titleError && (
-              <p className="glitch-form__error" id="title-error">
-                {titleError}
-              </p>
-            )}
+    <main className="atlas publish9">
+      <div className="folio">
+        <div className="page-header__title">
+          <a
+            href="/"
+            onClick={(e) => {
+              if (back) {
+                e.preventDefault();
+                back();
+              }
+            }}
+          >
+            GLITCH ATLAS
+          </a>
+        </div>
+        {!preview && w.button}
+        <a
+          href="/"
+          onClick={(e) => {
+            if (back) {
+              e.preventDefault();
+              back();
+            }
+          }}
+        >
+          一覧へ ↗
+        </a>
+      </div>
+      <div className="deck9">
+        <div className="spec9">
+          <Cartridge
+            jp
+            entry={{
+              ...card,
+              steps: [],
+              id: 'submission',
+              title: card.title || 'UNTITLED',
+              game: card.game || 'GLITCH ATLAS',
+              platform: card.platform || '—',
+              tags: '',
+              credit: preview
+                ? 'PREVIEW'
+                : record?.author || w.address || 'LOCAL',
+              tint: 0,
+            }}
+          />
+          <div className="ticket9">
+            <b>SOLANA　/　{preview ? 'PREVIEW' : cluster.toUpperCase()}</b>
+            <span>SHA-256</span>
+            <code>
+              {hash
+                ? memo(hash)
+                : '記録を確認すると、ここに刻印内容が表示されます。'}
+            </code>
           </div>
-
-          <div className="glitch-form__field">
-            <label htmlFor="game">
-              Game Name
-              <span className="glitch-form__required"> *Required</span>
-            </label>
-            <p className="glitch-form__hint" id="game-hint">
-              Use the official game name when possible.
-            </p>
-            <input
-              type="text"
-              id="game"
-              name="game"
-              placeholder="e.g. Pokemon Diamond / Pearl"
-              aria-describedby={`game-hint${gameError ? ' game-error' : ''}`}
-              aria-invalid={Boolean(gameError)}
-              onBlur={handleFieldBlur}
-              onChange={handleFieldChange}
-              required
-            />
-            {gameError && (
-              <p className="glitch-form__error" id="game-error">
-                {gameError}
-              </p>
-            )}
-          </div>
-
-          <div className="glitch-form__field">
-            <label htmlFor="platform">Platform</label>
-            <p className="glitch-form__hint" id="platform-hint">
-              Pick the platform where it happens.
-            </p>
-            <select id="platform" name="platform" aria-describedby="platform-hint">
-              <option value="pc">PC / Steam</option>
-              <option value="ps5">PlayStation 5</option>
-              <option value="switch">Nintendo Switch</option>
-              <option value="xbox">Xbox Series X/S</option>
-              <option value="mobile">Mobile (iOS/Android)</option>
-              <option value="retro">Retro Console</option>
-            </select>
-          </div>
-
-          <div className="glitch-form__field">
-            <label htmlFor="video">
-              Video URL (YouTube etc.)
-              <span className="glitch-form__optional"> Optional</span>
-            </label>
-            <p className="glitch-form__hint" id="video-hint">
-              Optional. Paste a link.
-            </p>
-            <input
-              type="url"
-              id="video"
-              name="video"
-              placeholder="https://..."
-              aria-describedby={`video-hint${videoError ? ' video-error' : ''}`}
-              aria-invalid={Boolean(videoError)}
-              onBlur={handleFieldBlur}
-              onChange={handleFieldChange}
-            />
-            {videoError && (
-              <p className="glitch-form__error" id="video-error">
-                {videoError}
-              </p>
-            )}
-          </div>
-
-          <div className="glitch-form__field">
-            <label htmlFor="clip">Original clip · optional SHA-256 (up to 128 MB)</label>
-            <input id="clip" type="file" accept="video/*,image/*" onChange={ev=>chooseClip(ev.target.files?.[0]||null)}/>
-            <small>Only the fingerprint is published. Keep the original file.</small>
-          </div>
-          <div className="glitch-form__field">
-            <label htmlFor="description">
-              Description & Reproduction Steps
-              <span className="glitch-form__required"> *Required</span>
-            </label>
-            <p className="glitch-form__hint" id="description-hint">
-              Short, numbered steps help.
-            </p>
-            <textarea
-              id="description"
-              name="description"
-              rows={6}
-              placeholder="1. Go to...\n2. Do...\n3. It happens..."
-              aria-describedby={`description-hint${descriptionError ? ' description-error' : ''}`}
-              aria-invalid={Boolean(descriptionError)}
-              onBlur={handleFieldBlur}
-              onChange={handleFieldChange}
-              required
-            />
-            {descriptionError && (
-              <p className="glitch-form__error" id="description-error">
-                {descriptionError}
-              </p>
-            )}
-          </div>
-
-          <div className="glitch-form__field">
-            <label htmlFor="tags">
-              Tags
-              <span className="glitch-form__optional"> Optional</span>
-            </label>
-            <p className="glitch-form__hint" id="tags-hint">
-              Comma-separated. Optional (English tags recommended).
-            </p>
-            <input
-              type="text"
-              id="tags"
-              name="tags"
-              placeholder="e.g. pokemon,void,glitch"
-              aria-describedby={`tags-hint${tagsError ? ' tags-error' : ''}`}
-              aria-invalid={Boolean(tagsError)}
-              onBlur={handleFieldBlur}
-              onChange={handleTagsChange}
-              value={tagsValue}
-            />
-            <div className="glitch-form__tag-suggestions" aria-label="Popular tags">
-              <span className="glitch-form__tag-label">Popular tags</span>
-              {tagSuggestions.map((tag) => {
-                const isSelected = selectedTags.has(tag.toLowerCase());
+        </div>
+        <form
+          onSubmit={async (ev) => {
+            ev.preventDefault();
+            if (busy) return;
+            lock(true);
+            say('');
+            try {
+              if (pending) {
+                await confirm(pending);
+                return;
+              }
+              if (!record) {
+                if (!preview && !w.address) {
+                  w.connect();
+                  return;
+                }
+                if (!clip && !r.video) {
+                  say('映像URLか証拠ファイルを指定してください。');
+                  return;
+                }
+                if (clip && clip.size > 128 * 1024 * 1024) {
+                  say('ファイルは128MBまでです。');
+                  return;
+                }
+                const d = {
+                  ...r,
+                  steps: r.steps
+                    .split('\n')
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                  author: preview ? 'LOCAL PREVIEW' : w.address!,
+                  clip: clip ? await sha(await clip.arrayBuffer()) : '',
+                };
+                show(await sha(payload(d)));
+                save(d);
+                return;
+              }
+              if (preview) {
+                const a = document.createElement('a');
+                a.download = 'atlas-preview.json';
+                a.href = URL.createObjectURL(
+                  new Blob(
+                    [
+                      JSON.stringify(
+                        {
+                          preview: true,
+                          payload: payload(record),
+                          sha256: hash,
+                          memo: memo(hash),
+                        },
+                        null,
+                        2,
+                      ),
+                    ],
+                    { type: 'application/json' },
+                  ),
+                );
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                say('未送信の照合用JSONを保存しました。');
+                return;
+              }
+              if (record.author !== w.address) {
+                say('確認時と同じアドレスで接続してください。');
+                return;
+              }
+              say('ウォレットでMemoの内容を確認してください。');
+              const p = { signature: await w.send(hash), record };
+              keep(p);
+              try {
+                localStorage.setItem(key, JSON.stringify(p));
+              } catch {}
+              await confirm(p).catch(() =>
+                say(
+                  'まだ保存されていません。下のボタンで照合だけを再試行できます。',
+                ),
+              );
+            } catch {
+              say(
+                pending
+                  ? '記録を確認できませんでした。署名と通信状態を確認してください。'
+                  : record
+                    ? '送信を確認できませんでした。再送前にウォレット履歴を確認してください。'
+                    : '各項目と手順数（40行以内）を確認してください。',
+              );
+            } finally {
+              lock(false);
+            }
+          }}
+        >
+          <small>PROOF OF DISCOVERY　 /　 {record ? '02' : '01'} — 02</small>
+          <h1>
+            {pending ? '刻印の照合' : record ? '記録の確認' : '発見を登録'}
+          </h1>
+          <p>
+            {preview
+              ? 'ローカル体験版。ウォレット接続、公開、送信はありません。'
+              : cluster === 'devnet'
+                ? '開発用 Devnet。テスト用SOLを使用します。記録は公開されます。'
+                : '本番 Mainnet。公開時に実際のSOLで手数料がかかります。'}
+          </p>
+          {record ? (
+            <div className="summary9">
+              {fields.map(([k, label]) => (
+                <div key={k}>
+                  <b>{label}</b>
+                  <span>
+                    {k === 'steps' ? record.steps.join('\n') : record[k] || '—'}
+                  </span>
+                </div>
+              ))}
+              <div>
+                <b>映像 SHA-256</b>
+                <span>{record.clip || '—'}</span>
+              </div>
+              <div>
+                <b>投稿者</b>
+                <span>{record.author}</span>
+              </div>
+              <code>{memo(hash)}</code>
+            </div>
+          ) : (
+            <fieldset disabled={busy}>
+              {fields.map(([k, label, placeholder]) => {
+                const props = {
+                  placeholder,
+                  required: k !== 'video',
+                  value: r[k],
+                  maxLength:
+                    k === 'body'
+                      ? 4000
+                      : k === 'steps'
+                        ? 24000
+                        : k === 'video'
+                          ? 500
+                          : 150,
+                  onChange: (ev: { target: { value: string } }) =>
+                    set({ ...r, [k]: ev.target.value }),
+                };
                 return (
-                  <button
-                    key={tag}
-                    type="button"
-                    className={`glitch-tag-chip${isSelected ? ' glitch-tag-chip--active' : ''}`}
-                    onClick={() => handleTagSuggestionClick(tag)}
-                    aria-pressed={isSelected}
-                  >
-                    {tag}
-                  </button>
+                  <label key={k}>
+                    {label}
+                    {k === 'steps' || k === 'body' ? (
+                      <textarea {...props} rows={3} />
+                    ) : (
+                      <input {...props} type={k === 'video' ? 'url' : 'text'} />
+                    )}
+                  </label>
                 );
               })}
-            </div>
-            {tagsError && (
-              <p className="glitch-form__error" id="tags-error">
-                {tagsError}
-              </p>
-            )}
-          </div>
-
-          <div className="glitch-form__field">
-            <label htmlFor="speedrunCategory">
-              Speedrun Category
-              <span className="glitch-form__optional"> Optional</span>
-            </label>
-            <p className="glitch-form__hint" id="speedrun-hint">
-              Which speedrun category is this most useful for?
-            </p>
-            <select
-              id="speedrunCategory"
-              name="speedrunCategory"
-              value={speedrunCategory}
-              onChange={(e) => setSpeedrunCategory(e.target.value as SpeedrunCategory)}
-              aria-describedby="speedrun-hint"
+              <label>
+                証拠ファイル（128MBまで）
+                <input
+                  type="file"
+                  accept="video/*,image/*"
+                  onChange={(e) => file(e.target.files?.[0])}
+                />
+              </label>
+            </fieldset>
+          )}
+          <p>
+            映像URLまたはファイルの指定が必要です。ファイルは端末内で処理し、指紋だけを記録します。
+          </p>
+          {pending && (
+            <a
+              href={explorer(pending.signature, cluster)}
+              target="_blank"
+              rel="noreferrer"
             >
-              {getAllCategories().map((cat) => (
-                <option key={cat.value} value={cat.value}>
-                  {cat.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="glitch-form__field">
-            <label>
-              Difficulty
-              <span className="glitch-form__optional"> Optional</span>
-            </label>
-            <p className="glitch-form__hint">
-              How hard is it to reproduce?
-            </p>
-            <DifficultyRating
-              difficulty={difficulty}
-              editable
-              onChange={setDifficulty}
-              showLabel
-            />
-            <input type="hidden" name="difficulty" value={difficulty} />
-          </div>
-
-          <div className="glitch-form__field">
-            <label htmlFor="estimatedTimeSave">
-              Estimated Time Save
-              <span className="glitch-form__optional"> Optional</span>
-            </label>
-            <p className="glitch-form__hint" id="timesave-hint">
-              e.g. &quot;5 seconds&quot;, &quot;2 minutes&quot;
-            </p>
-            <input
-              type="text"
-              id="estimatedTimeSave"
-              name="estimatedTimeSave"
-              aria-describedby="timesave-hint"
-            />
-          </div>
-
-          <div className="glitch-form__field">
-            <label htmlFor="gameVersion">
-              Game Version
-              <span className="glitch-form__optional"> Optional</span>
-            </label>
-            <p className="glitch-form__hint" id="version-hint">
-              e.g. &quot;1.0&quot;, &quot;NTSC&quot;, &quot;Steam&quot;
-            </p>
-            <input
-              type="text"
-              id="gameVersion"
-              name="gameVersion"
-              aria-describedby="version-hint"
-            />
-          </div>
-
-          <div className="glitch-form__field">
-            <label>
-              Reproduction Steps
-              <span className="glitch-form__optional"> Optional</span>
-            </label>
-            <p className="glitch-form__hint">
-              Step-by-step instructions to reproduce.
-            </p>
-            <ReproductionStepsEditor
-              steps={reproductionSteps}
-              onChange={setReproductionSteps}
-            />
-          </div>
-
-          {error && (
-            <p className="glitch-form__error" style={{ color: 'var(--accent-red)' }}>
-              {error}
-            </p>
+              Solana Explorer ↗
+            </a>
           )}
-
-          {isConnected && chainId !== base.id && (
-            <p style={{ color: 'var(--accent-gold)', marginTop: '1rem', padding: '0.75rem', backgroundColor: 'rgba(244, 208, 63, 0.1)', border: '2px solid var(--accent-gold)' }}>
-              ! Network is not Base. Switch to Base mainnet.
-            </p>
-          )}
-
-          <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <button type="submit" className="glitch-form__submit" disabled={isSubmitting || !isConnected}>
-              {isSubmitting
-                ? 'Submitting...'
-                : isConnected
-                ? 'Submit'
-                : 'Connect wallet in header'}
+          <p role="status">{status}</p>
+          <button className="hot" disabled={busy}>
+            {pending
+              ? '再照合'
+              : record
+                ? preview
+                  ? '照合用JSONを保存 ↓'
+                  : cluster === 'devnet'
+                    ? 'Devnetに刻印して公開'
+                    : 'Mainnetに刻印して公開（有料）'
+                : !preview && !w.address
+                  ? 'ウォレット接続'
+                  : '記録を確認 →'}
+          </button>
+          {record && !pending && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                save(undefined);
+                show('');
+                say('');
+                file(undefined);
+              }}
+            >
+              編集に戻る
             </button>
-          </div>
+          )}
+          {pending && !busy && (
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    'この端末の照合待ちデータを消します。送信済み取引は取り消せません。',
+                  )
+                ) {
+                  localStorage.removeItem(key);
+                  location.reload();
+                }
+              }}
+            >
+              照合待ちを解除
+            </button>
+          )}
         </form>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }

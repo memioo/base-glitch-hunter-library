@@ -39,3 +39,20 @@ test('rejects self reports, stale signatures and unsafe sources', () => {
   assert.equal(validClaim({ ...c, url: 'data:,x' }, 'other', 1), false);
   assert.notEqual(message(1, 'x', c), message(1, 'x', { ...c, previous: 2 }));
 });
+test('Solana issuers are case sensitive, signatures separated by network', () => {
+  const signer = 'A' + 'b'.repeat(42);
+  const c = {
+    signer,
+    previous: 0,
+    action: 'reproduced',
+    details: 'test run',
+    expires: 100000,
+    url: 'https://example.com/',
+  };
+  assert.equal(validClaim(c, signer, 1, 'devnet'), false);
+  assert.equal(validClaim(c, signer.toLowerCase(), 1, 'devnet'), true);
+  assert.notEqual(
+    message(10, 'hash', c, 'devnet'),
+    message(10, 'hash', c, 'mainnet-beta'),
+  );
+});

@@ -40,6 +40,7 @@ enum ContestStatus {
 }
 
 model Glitch {
+  solana_cluster String?
   discoveryReviews DiscoveryReview[]
   stamp_payload String?
   proof_verified Boolean @default(false)

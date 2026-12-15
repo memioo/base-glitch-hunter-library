@@ -1,0 +1,208 @@
+.atlas .solpick:before,
+.ticket9 b:before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 13px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  background: linear-gradient(
+    #00e69a,
+    transparent 31%,
+    transparent 37%,
+    #39bbff 38% 60%,
+    transparent 62% 68%,
+    #9245ed 70%
+  );
+  transform: skew(-18deg);
+}
+.atlas .solmodal {
+  width: min(420px, 90vw);
+  padding: 32px;
+  border-radius: 14px;
+  border: 0;
+}
+.solmodal .quit-sol {
+  float: right;
+  font-size: 24px;
+}
+.atlas .solrow {
+  display: block;
+  width: 100%;
+  padding: 16px 0;
+  text-align: left;
+  font-weight: 700;
+  border-top: 1px solid #ccc;
+}
+.atlas .publish-link {
+  font-size: 14px;
+  font-weight: bold;
+}
+.publish9 .folio > a:last-child {
+  margin-left: auto;
+  font-weight: bold;
+  font-size: 14px;
+}
+.publish9 .deck9 {
+  width: min(90%, 1170px);
+  display: grid;
+  grid-template-columns: 45% 1fr;
+  gap: 7%;
+  margin: 40px auto;
+  align-items: start;
+}
+.publish9 .spec9 {
+  position: sticky;
+  top: 20px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.publish9 .showroom {
+  min-height: min(48vw, 520px);
+}
+.ticket9 {
+  background: #17171a;
+  color: white;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 18px;
+  padding: 24px;
+  font: 700 13px monospace;
+}
+.ticket9 code,
+.summary9 code {
+  grid-column: 1/-1;
+  font: 13px/1.6 monospace;
+  overflow-wrap: anywhere;
+}
+.ticket9 code {
+  color: #d5ff39;
+}
+.publish9 form {
+  min-width: 0;
+}
+.publish9 h1 {
+  font-weight: 950;
+  font-size: clamp(34px, 4vw, 56px);
+  letter-spacing: -0.06em;
+  margin: 8px 0;
+  line-height: 1.2;
+}
+.publish9 small {
+  font: 700 13px monospace;
+}
+.publish9 form p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #51514c;
+  margin: 15px 0;
+}
+.publish9 fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  border: none;
+  padding: 0;
+  margin: 28px 0 0;
+  min-width: 0;
+}
+.publish9 label {
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 0;
+}
+.publish9 label:nth-child(n + 5) {
+  grid-column: 1/-1;
+}
+.publish9 label :is(input, textarea) {
+  width: 100%;
+  display: block;
+  background: white;
+  border: 1px solid #c5c5bd;
+  border-radius: 6px;
+  font: 400 16px/1.4 Arial;
+  padding: 11px;
+  margin-top: 7px;
+}
+.publish9 form button {
+  font-weight: bold;
+  font-size: 14px;
+  margin: 0 16px 12px 0;
+}
+.publish9 button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.publish9 form a {
+  text-decoration: underline;
+}
+.summary9 > div {
+  border-top: 1px solid #cdcdc6;
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 14px;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 13px 0;
+}
+.summary9 code {
+  display: block;
+  background: #eae9e3;
+  padding: 16px;
+  border-radius: 6px;
+}
+@media (max-width: 800px) {
+  .publish9 .deck9 {
+    grid-template-columns: 100%;
+    gap: 26px;
+    margin-top: 18px;
+  }
+  .publish9 .spec9 {
+    position: static;
+  }
+  .publish9 .showroom {
+    height: 290px;
+    padding: 14px;
+  }
+  .publish9 .orbit {
+    min-height: 0;
+  }
+  .publish9 .shell {
+    width: 175px;
+  }
+  .publish9 .ticket9 {
+    padding: 16px;
+    font-size: 11px;
+    gap: 10px;
+  }
+  .publish9 .folio {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 15px 0;
+  }
+  .publish9 .folio .wallet-button {
+    order: 3;
+  }
+  .publish9 fieldset {
+    gap: 12px;
+  }
+  .publish9 .page-header__title a {
+    font-size: 18px;
+  }
+}
+.atlas.publish9 .summary9 code {
+  color: #222;
+  border: none;
+}
+.atlas.publish9 .ticket9 code {
+  background: none;
+  border: none;
+  color: #d6ff38;
+  padding: 0;
+}
+@media (min-width: 801px) and (max-width: 1220px) {
+  .atlas .folio:has(.solpick) .descriptor {
+    display: none;
+  }
+}

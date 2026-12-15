@@ -6,6 +6,7 @@ import './discovery.css';
 type T = (en: string, ja: string) => string;
 export type Wallet = {
   address?: string;
+  connect?: () => void;
   sign: (text: string) => Promise<string>;
 };
 const materials = ['STANDARD', 'METALLIC', 'HOLOGRAM', 'GOLD'];
@@ -28,8 +29,8 @@ export function Passport({
   ];
   const descriptions = [
     t(
-      'Register a clip, version and steps. A Base receipt anchors the record in time.',
-      '映像、バージョン、手順を登録。Baseの刻印で、その時点に記録が存在したことを示す。',
+      'Register a clip, version and steps. A Solana receipt anchors the record in time.',
+      '映像、バージョン、手順を登録。Solanaの刻印で、その時点に記録が存在したことを示す。',
     ),
     t(
       'A second wallet signs a replay with evidence. The shell turns silver.',
@@ -189,7 +190,7 @@ export function Review({
       '調査範囲で最古と認定・指定審査員のみ',
     ),
   ];
-  const signer = wallet?.address?.toLowerCase();
+  const signer = wallet?.address;
   return (
     <div className="review8">
       <small>PROOF OF DISCOVERY　/　{materials[level]}</small>
@@ -199,7 +200,9 @@ export function Review({
           : level === 3
             ? t('Earliest documented by reviewers', '審査範囲で最古の記録')
             : e.verified
-              ? t('Base receipt confirmed', 'Base刻印を確認済み')
+              ? e.net
+                ? 'Solana · ' + e.net + ' ✓'
+                : t('Base receipt confirmed', 'Base刻印を確認済み')
               : t('Receipt unverified', '刻印未確認')}
       </h3>
       {e.verified && <div>{e.verified} UTC</div>}
@@ -209,7 +212,10 @@ export function Review({
         <a href={'/api/discovery?id=' + e.id}>
           {t('Evidence log', '証明履歴')} ↓ JSON
         </a>
-        　<a href={'/glitch/' + e.id}>{t('View or stamp', '詳細・刻印')} ↗</a>
+        　
+        {!e.net && (
+          <a href={'/glitch/' + e.id}>{t('Base archive', '旧Base記録')} ↗</a>
+        )}
       </div>
       <details>
         <summary>
@@ -248,13 +254,17 @@ export function Review({
         </details>
       ))}
       {e.verified &&
+        e.net &&
         e.v2 &&
         (!wallet || !signer ? (
           <p>
             {t(
               'Connect a wallet to submit a report.',
               '報告にはウォレットを接続してください。',
-            )}
+            )}{' '}
+            <button type="button" className="hot" onClick={wallet?.connect}>
+              Solana ↗
+            </button>
           </p>
         ) : signer === e.authorKey ? (
           <p>
@@ -280,7 +290,7 @@ export function Review({
               say(t('Awaiting signature…', '署名を待っています…'));
               try {
                 const signature = await wallet.sign(
-                  message(Number(e.id), e.stampHash!, claim),
+                  message(Number(e.id), e.stampHash!, claim, e.net),
                 );
                 const res = await fetch('/api/discovery', {
                   method: 'POST',
@@ -337,7 +347,7 @@ export function Review({
             <div role="status">{status}</div>
           </form>
         ))}
-      {e.verified && !e.v2 && (
+      {e.verified && !e.net && e.v2 && (
         <p>
           {t(
             'Legacy stamp · replay signatures unavailable',

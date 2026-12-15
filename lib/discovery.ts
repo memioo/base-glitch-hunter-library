@@ -15,10 +15,15 @@ export type Claim = {
   previous: number;
   expires: number;
 };
-export function message(id: number, stamp: string, c: Claim) {
+export function message(
+  id: number,
+  stamp: string,
+  c: Claim,
+  net?: string | null,
+) {
   return [
     'Glitch Atlas / Public discovery review v1',
-    'Base 8453',
+    net ? 'Solana ' + net : 'Base 8453',
     'Record ' + id,
     'Stamp ' + stamp,
     JSON.stringify([
@@ -31,12 +36,19 @@ export function message(id: number, stamp: string, c: Claim) {
     ]),
   ].join('\n');
 }
-export function validClaim(c: Claim, author: string, now: number) {
+export function validClaim(
+  c: Claim,
+  author: string,
+  now: number,
+  net?: string | null,
+) {
   if (
     !c ||
     typeof c.signer !== 'string' ||
-    !/^0x[a-f0-9]{40}$/.test(c.signer) ||
-    author.toLowerCase() === c.signer ||
+    (net
+      ? !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(c.signer) || author === c.signer
+      : !/^0x[a-f0-9]{40}$/.test(c.signer) ||
+        author.toLowerCase() === c.signer) ||
     !actions.some((a) => a === c.action) ||
     typeof c.details !== 'string' ||
     c.details.trim().length < 4 ||

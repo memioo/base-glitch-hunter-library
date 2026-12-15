@@ -23,8 +23,8 @@ export default function Footer() {
         <a href="https://github.com/memioo/base-glitch-hunter-library" target="_blank" rel="noopener noreferrer">
           [GITHUB]
         </a>
-        <a href="https://basescan.org" target="_blank" rel="noopener noreferrer">
-          [BASESCAN]
+        <a href="https://explorer.solana.com" target="_blank" rel="noopener noreferrer">
+          [SOLANA EXPLORER]
         </a>
         <Link href="/terms">[TERMS]</Link>
       </div>

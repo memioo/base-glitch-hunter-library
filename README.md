@@ -8,7 +8,15 @@ Run `npm ci --legacy-peer-deps` and `npm run dev`, then open http://localhost:30
 
 Search by game, title or tag, filter by platform and open a record. Save a bookmark or add a test with the platform, version, outcome and notes. Create a private discovery from the homepage. Export the journal as JSON before clearing your browser data. Local records are stored in this browser and origin only, without account sync or encryption.
 
-## Edition 08 · Proof of Discovery
+## Edition 09 · Solana
+
+New public records use Solana. Run `npx prisma migrate deploy` against the intended PostgreSQL database before starting. Default to Devnet. Set `SOLANA_RPC_URL` to a server-side endpoint for that cluster or leave it unset for the public endpoint. Only an explicit `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta` at build and runtime switches to mainnet. Never use Devnet as durable evidence. Configure `SOLANA_REVIEWERS` with comma-separated, case-sensitive Solana public keys to enable gold reviews.
+
+Use a Wallet Standard wallet with signMessage and signAndSendTransaction. The client hashes the exact UTF-8 stamp_payload JSON array (schema, title, game, platform, version, video URL, description, ordered steps, optional file digest, author, cluster). The client sends one signed Memo transaction. File bytes stay local. The server checks the cluster genesis, finalized transaction, successful execution, block time, signature, sole signer and exact Memo before publishing. Pending confirmations can be retried without a new transaction. A receipt attests to a digest at a point in time. Keep the original data to verify it later.
+
+Reviews are Ed25519 signatures over the exported review message and remain in PostgreSQL. GET /api/discovery?id=ID exports the original payload and signed reviews. Wallet counts do not establish unique humans. Existing Base entries retain the original proof data. Legacy Base tools remain on separate pages. New Base submissions are disabled and new signed reviews require a Solana record on the configured cluster. The standalone preview makes no transactions and exports an explicitly marked sample.
+
+## Edition 08 · Proof of Discovery (historical Base workflow)
 
 The interactive demo uses a fictional record and makes no wallet requests. Open a public entry's Evidence tab or use `/?proof=ID` to see its signed history. The archive searches earlier IDs for equal normalized game names or matching original-file digests. A human must assess whether the records describe the same discovery.
 

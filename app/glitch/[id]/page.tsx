@@ -1,3 +1,4 @@
+import {redirect} from 'next/navigation'
 import type { Metadata } from 'next';
 import React from 'react';
 import GlitchDetailClient from './GlitchDetailClient';
@@ -109,6 +110,7 @@ export default async function GlitchDetailPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const glitch = await getGlitch(id);
 
+  if(glitch?.solana_cluster)redirect('/?proof='+glitch.id)
   const relatedGlitches = glitch
     ? await getRelatedGlitches(glitch.game_name, glitch.id)
     : [];
@@ -199,7 +201,7 @@ export async function generateMetadata(
   }
 
   const title = `${glitch.title} (${glitch.game_name})`;
-  const description = `Glitch in ${glitch.game_name}. Vote it up and stamp a hash proof on Base mainnet.`;
+  const description = `Glitch in ${glitch.game_name}. Explore evidence and reproduction reports.`;
   const canonicalUrl = `/glitch/${glitch.id}`;
 
   return {

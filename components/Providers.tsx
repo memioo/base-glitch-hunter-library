@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WagmiProvider } from 'wagmi';
 import { config } from '@/lib/wagmi';
@@ -17,15 +18,15 @@ export function Providers({ children }: { children: ReactNode }) {
             retry: 1,
           },
         },
-      })
+      }),
   );
 
+  const path = usePathname();
+  if (path === '/' || path === '/submit') return <>{children}</>;
   return (
     <QueryClientProvider client={queryClient}>
       <WagmiProvider config={config}>
-        <MiniKitProvider>
-          {children}
-        </MiniKitProvider>
+        <MiniKitProvider>{children}</MiniKitProvider>
       </WagmiProvider>
     </QueryClientProvider>
   );

@@ -1,3 +1,4 @@
+import { explorer } from '../lib/solana';
 import { useState, useRef } from 'react';
 import type { Entry, Note } from './Atlas';
 import './evidence.css';
@@ -97,7 +98,16 @@ export function Evidence({ e, t, notes }: { e: Entry } & Props) {
           </a>
         )}
         {e.clip && <code>SHA-256　{e.clip}</code>}
-        {e.stampHash && <code>Keccak-256　{e.stampHash}</code>}
+        {e.stampHash && (
+          <code>
+            {e.net ? 'SHA-256' : 'Keccak-256'}　{e.stampHash}
+          </code>
+        )}
+        {e.net && e.tx && (
+          <a href={explorer(e.tx, e.net)} target="_blank" rel="noreferrer">
+            Solana Explorer ↗
+          </a>
+        )}
         {e.tx && /^0x[a-f\d]{64}$/i.test(e.tx) && (
           <a
             href={'https://basescan.org/tx/' + e.tx}

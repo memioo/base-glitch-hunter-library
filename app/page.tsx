@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { MiniKitReady } from '@/components/MiniKitReady';
+import { cluster } from '@/lib/solana';
 import { type Entry } from '@/components/Atlas';
 import LiveAtlas from '@/components/LiveAtlas';
 import { grade } from '@/lib/discovery';
@@ -13,10 +13,12 @@ async function archive(): Promise<Entry[] | null> {
   if (!process.env.DATABASE_URL) return null;
   try {
     const rows = await prisma.glitch.findMany({
+      where: { OR: [{ solana_cluster: null }, { solana_cluster: cluster }] },
       orderBy: { id: 'desc' },
       select: {
         id: true,
         author_address: true,
+        solana_cluster: true,
         created_at: true,
         _count: { select: { votes: true } },
         user: { select: { display_name: true } },
@@ -56,6 +58,7 @@ async function archive(): Promise<Entry[] | null> {
       }));
       return {
         reports,
+        net: r.solana_cluster,
         finish: grade(reports, r.proof_verified).level,
         verified: r.proof_verified
           ? r.stamped_at?.toISOString().slice(0, 19).replace('T', ' ')
@@ -79,7 +82,9 @@ async function archive(): Promise<Entry[] | null> {
         video: r.video_url,
         tx: r.stamp_tx_hash,
         stampHash: r.stamp_hash,
-        authorKey: r.author_address.toLowerCase(),
+        authorKey: r.solana_cluster
+          ? r.author_address
+          : r.author_address.toLowerCase(),
         steps: r.reproduction_steps.map((s) => s.instruction),
       };
     });
@@ -91,8 +96,6 @@ async function archive(): Promise<Entry[] | null> {
 export default async function Home() {
   return (
     <>
-      <MiniKitReady />
-
       <LiveAtlas entries={await archive()} />
       <Footer />
     </>

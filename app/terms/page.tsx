@@ -19,7 +19,7 @@ const TERMS_SECTIONS = [
   {
     title: '2. Description of Service',
     body: [
-      'Glitch Atlas is a small experimental web application on the Base network that allows users to submit and view game glitch content. The Service is provided "as is" for informational and entertainment purposes only.',
+      'Glitch Atlas is a small experimental web application using Solana for new records and Base for legacy records that allows users to submit and view game glitch content. The Service is provided "as is" for informational and entertainment purposes only.',
     ],
   },
   {
@@ -38,7 +38,7 @@ const TERMS_SECTIONS = [
   {
     title: '5. Onchain Activity',
     body: [
-      'Some actions may create transactions on public blockchains (such as Base). These transactions are public, irreversible, and may incur network fees. You are solely responsible for any onchain activity and associated costs.',
+      'Some actions may create transactions on public blockchains (such as Solana and Base). These transactions are public, irreversible, and may incur network fees. You are solely responsible for any onchain activity and associated costs.',
     ],
   },
   {

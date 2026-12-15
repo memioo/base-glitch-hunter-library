@@ -1,12 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { computeStampHash } from '@/lib/stamp';
-import { notifyNewGlitch } from '@/lib/discord';
-import { checkRateLimit, getRateLimitKey, RATE_LIMITS } from '@/lib/rateLimit';
 
-export async function GET(request: NextRequest) {
+export async function GET(request: Request) {
   try {
-    const searchParams = request.nextUrl.searchParams;
+    const searchParams = new URL(request.url).searchParams;
     const limit = parseInt(searchParams.get('limit') || '20');
 
     const glitches = await prisma.glitch.findMany({
@@ -21,120 +18,14 @@ export async function GET(request: NextRequest) {
     console.error('Error fetching glitches:', error);
     return NextResponse.json(
       { error: 'Failed to fetch glitches' },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
-export async function POST(request: NextRequest) {
-  // Rate limiting
-  const rateLimitKey = getRateLimitKey(request, 'glitch-submit');
-  const rateLimit = checkRateLimit(rateLimitKey, RATE_LIMITS.glitchSubmit);
-
-  if (!rateLimit.success) {
-    return NextResponse.json(
-      { error: 'Too many submissions. Please try again later.' },
-      {
-        status: 429,
-        headers: {
-          'X-RateLimit-Limit': String(rateLimit.limit),
-          'X-RateLimit-Remaining': String(rateLimit.remaining),
-          'X-RateLimit-Reset': String(rateLimit.resetAt),
-        },
-      }
-    );
-  }
-
-  try {
-    const body = await request.json();
-
-    const {
-      title,
-      game_name,
-      platform,
-      video_url,
-      description,
-      tags,
-      author_address,
-      onchain_glitch_id,
-      content_hash,
-      // New speedrun fields
-      speedrun_category,
-      difficulty,
-      estimated_time_save,
-      game_version,
-      reproduction_steps,
-    } = body;
-
-    // Validate required fields
-    if (!title || !game_name || !platform || !description || !author_address || onchain_glitch_id === undefined || !content_hash) {
-      return NextResponse.json(
-        { error: 'Missing required fields' },
-        { status: 400 }
-      );
-    }
-
-    const createdAtIso = new Date().toISOString();
-    if(body.fileSha256!=null && (typeof body.fileSha256!=='string'||!/^[0-9a-f]{64}$/.test(body.fileSha256)))return NextResponse.json({error:'Invalid clip hash'},{status:400})
-    const stampPayload=JSON.stringify(['glitch-atlas/v2',title,game_name,platform,game_version||'',video_url||'',description,
-      (reproduction_steps||[]).map((s:{instruction:string,timestamp?:string})=>[s.instruction,s.timestamp||'']),body.fileSha256||null,createdAtIso,author_address,content_hash])
-    const stampHash = computeStampHash(stampPayload);
-
-    // Create glitch with reproduction steps in a transaction
-    const glitch = await prisma.$transaction(async (tx) => {
-      const createdGlitch = await tx.glitch.create({
-        data: {
-          title,
-          game_name,
-          platform,
-          video_url: video_url || '',
-          description,
-          tags: tags || '',
-          author_address,
-          onchain_glitch_id,
-          content_hash,
-          stamp_hash: stampHash, stamp_payload: stampPayload,
-          created_at: new Date(createdAtIso),
-          // New speedrun fields
-          speedrun_category: speedrun_category || 'ANY_PERCENT',
-          difficulty: difficulty ?? 3,
-          estimated_time_save: estimated_time_save || null,
-          game_version: game_version || null,
-        },
-      });
-
-      // Create reproduction steps if provided
-      if (reproduction_steps && Array.isArray(reproduction_steps) && reproduction_steps.length > 0) {
-        await tx.reproductionStep.createMany({
-          data: reproduction_steps.map((step: { instruction: string; timestamp?: string }, index: number) => ({
-            glitch_id: createdGlitch.id,
-            step_number: index + 1,
-            instruction: step.instruction,
-            timestamp: step.timestamp || null,
-          })),
-        });
-      }
-
-      return createdGlitch;
-    });
-
-    // Send Discord notification (non-blocking)
-    notifyNewGlitch({
-      id: glitch.id,
-      title: glitch.title,
-      gameName: glitch.game_name,
-      platform: glitch.platform,
-      authorAddress: glitch.author_address,
-      videoUrl: glitch.video_url,
-      description: glitch.description,
-    }).catch((err) => console.error('Discord notification failed:', err));
-
-    return NextResponse.json(glitch, { status: 201 });
-  } catch (error) {
-    console.error('Error creating glitch:', error);
-    return NextResponse.json(
-      { error: 'Failed to create glitch' },
-      { status: 500 }
-    );
-  }
+export async function POST() {
+  return NextResponse.json(
+    { error: 'Use /api/solana for signed submissions' },
+    { status: 410 },
+  );
 }
